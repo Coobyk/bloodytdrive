@@ -20,7 +20,10 @@ jobs:
       - name: Install toolchain dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang mesa-vulkan-drivers libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libvulkan1 libx11-dev
+          sudo apt-get install -y wget gnupg
+          wget -qO- https://apt.llvm.org/llvm.sh | sudo bash -s -- 19
+          sudo apt-get install -y clang-19 mesa-vulkan-drivers libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libvulkan1 libx11-dev
+          sudo ln -sf /usr/bin/clang-19 /usr/bin/clang
 
       - name: Install wgpu-native
         run: |
