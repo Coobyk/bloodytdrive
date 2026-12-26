@@ -115,11 +115,19 @@ jobs:
           "$env:LOCALAPPDATA\Programs\Blood\bin" | Out-File -Append -FilePath $env:GITHUB_PATH
           & "$env:LOCALAPPDATA\Programs\Blood\bin\blood.exe" --version
 
+      - name: Pin the Blood toolchain
+        shell: pwsh
+        run: |
+          & "$env:LOCALAPPDATA\Programs\Blood\bin\blood.exe" toolchain install 0.0.20
+          $tc = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.20\bin'
+          $tc | Out-File -Append -FilePath $env:GITHUB_PATH
+          & (Join-Path $tc 'blood.exe') --version
+
       - name: Blood check and build
         working-directory: blood
         shell: pwsh
         run: |
-          blood pkg update
+          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.20\bin;$env:PATH"
           blood pkg fetch
           blood check --all-errors
           New-Item -ItemType Directory -Force -Path ../dist | Out-Null
@@ -172,14 +180,18 @@ jobs:
       - name: Configure the Blood C compiler wrapper
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/blood-cc.sh" <<'SH'
+          ndk_clang="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/clang | head -1)"
+          cat > "$RUNNER_TEMP/blood-cc.sh" <<SH
           #!/bin/bash
           args=()
-          for a in "$@"; do
-            if [ "$a" = "-fno-gnu-inline-asm" ]; then continue; fi
-            args+=("$a")
+          for a in "\$@"; do
+            if [ "\$a" = "-fno-gnu-inline-asm" ]; then continue; fi
+            args+=("\$a")
           done
-          exec /usr/bin/clang "${args[@]}"
+          case " \${args[*]} " in
+            *android*) exec "$ndk_clang" "\${args[@]}" ;;
+          esac
+          exec /usr/bin/clang "\${args[@]}"
           SH
           chmod +x "$RUNNER_TEMP/blood-cc.sh"
           echo "BLOOD_CC=$RUNNER_TEMP/blood-cc.sh" >> "$GITHUB_ENV"
