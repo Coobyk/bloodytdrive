@@ -20,7 +20,14 @@ jobs:
       - name: Install toolchain dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang libharfbuzz-dev libfreetype-dev libx11-dev
+          sudo apt-get install -y clang mesa-vulkan-drivers libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libvulkan1 libx11-dev
+
+      - name: Install wgpu-native
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/wgpu-native.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+          sudo unzip -q -o /tmp/wgpu-native.zip -d /usr/local
+          sudo ldconfig
 
       - name: Install Blood
         run: |
