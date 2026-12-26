@@ -5,10 +5,10 @@
 <h1 align="center">TDrive</h1>
 
 <p align="center">
-  <a href="https://github.com/jeetrex17/TDrive/releases/latest"><img src="https://img.shields.io/github/v/release/jeetrex17/TDrive?style=flat-square&color=0e6ba8" alt="Latest release"></a>
-  <a href="https://github.com/jeetrex17/TDrive/actions/workflows/ci.yml"><img src="https://github.com/jeetrex17/TDrive/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jeetrex17/TDrive?style=flat-square&color=0e6ba8" alt="License"></a>
-  <a href="https://github.com/jeetrex17/TDrive/releases"><img src="https://img.shields.io/github/downloads/jeetrex17/TDrive/total?style=flat-square&color=0e6ba8" alt="Downloads"></a>
+  <a href="https://github.com/Coobyk/bloodytdrive/releases/latest"><img src="https://img.shields.io/github/v/release/Coobyk/bloodytdrive?style=flat-square&color=0e6ba8" alt="Latest release"></a>
+  <a href="https://github.com/Coobyk/bloodytdrive/actions/workflows/ci.yml"><img src="https://github.com/Coobyk/bloodytdrive/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Coobyk/bloodytdrive?style=flat-square&color=0e6ba8" alt="License"></a>
+  <a href="https://github.com/Coobyk/bloodytdrive/releases"><img src="https://img.shields.io/github/downloads/Coobyk/bloodytdrive/total?style=flat-square&color=0e6ba8" alt="Downloads"></a>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jeetrex17/TDrive/releases/latest"><strong>Download TDrive</strong></a>
+  <a href="https://github.com/Coobyk/bloodytdrive/releases/latest"><strong>Download TDrive</strong></a>
   &middot; <a href="#quick-start">Get started</a>
   &middot; <a href="#features">Features</a>
   &middot; <a href="#photo-and-video-backup">Photo backup</a>
@@ -33,19 +33,23 @@
 
 ## Download
 
-Download packages from [**GitHub Releases**](https://github.com/jeetrex17/TDrive/releases/latest), not from unofficial mirrors. Open the release's **Assets** list and choose the package for your device.
+Download packages from [**GitHub Releases**](https://github.com/Coobyk/bloodytdrive/releases/latest), not from unofficial mirrors. Open the release's **Assets** list and choose the package for your device.
 
 | Platform | App package | CLI | Distribution |
 | --- | --- | --- | --- |
-| macOS Apple silicon | `*-macos-arm64.zip` | `*-darwin-arm64-cli.tar.gz` | GitHub Releases |
-| Windows amd64 | `*-windows-amd64-setup.exe` or portable `.zip` | `*-windows-amd64-cli.zip` | GitHub Releases |
-| Linux amd64 | `*-x86_64.AppImage` | `*-linux-amd64-cli.tar.gz` | GitHub Releases |
-| Android ARM64 | `*-android-arm64.apk` when published | Not available | GitHub only, not the Play Store |
-| iOS | No public download yet | Not available | Source builds only |
+| Linux amd64 | `tdrive-ui-<version>-linux-amd64` | `tdrive-<version>-linux-amd64` | GitHub Releases |
+| Windows amd64 | `tdrive-ui-windows-amd64.exe` | `tdrive-windows-amd64.exe` | GitHub Releases |
+| Android ARM64 | `tdrive-<version>-android-arm64.apk` | Not available | GitHub only, not the Play Store |
+| macOS/iOS | Not built by this repository's CI | Out of scope | Upstream Go/Wails builds only |
 
-The Windows installer runs per user without administrator rights. The portable zip contains the same application without the installer.
+The Linux and Windows desktop app and CLI are single executables produced by the
+Blood release workflow; `checksums.txt` lists their SHA-256 sums.
 
-Linux AppImages require glibc 2.35 or newer (Ubuntu 22.04 or a compatible distribution). For the first upgrade from v2.0.0 or earlier, download `TDrive-v2.0.1-x86_64.AppImage` manually, make it executable, and launch it. Earlier versions' in-app updater expects the old filename; v2.0.1 recognizes the new name for subsequent updates. Your existing account and drive data are retained.
+The Linux desktop app needs a Vulkan driver (e.g. `mesa-vulkan-drivers`) and
+these runtime libraries: wgpu-native (`libwgpu_native.so`), `libwayland-client`,
+`libxkbcommon`, `libxcb`/`libx11`, `libfreetype`, `libharfbuzz` and
+`libfontconfig`; on Debian/Ubuntu install the matching `-dev` or runtime
+packages.
 
 ### Android installation
 
@@ -418,8 +422,8 @@ TDrive began as my first Go project and a way to learn Go, Wails, and Telegram A
 
 ## Releases and support
 
-- [Latest release](https://github.com/jeetrex17/TDrive/releases/latest)
-- [All release notes](https://github.com/jeetrex17/TDrive/releases)
+- [Latest release](https://github.com/Coobyk/bloodytdrive/releases/latest)
+- [All release notes](https://github.com/Coobyk/bloodytdrive/releases)
 - [Telegram community](https://t.me/Tdrive_community): questions, feedback, and discussion
 - [Report a problem](https://github.com/jeetrex17/TDrive/issues)
 
