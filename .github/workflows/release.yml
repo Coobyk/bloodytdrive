@@ -129,6 +129,7 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.21\bin;$env:PATH"
+          blood pkg update
           blood pkg fetch
           blood check --all-errors
           New-Item -ItemType Directory -Force -Path ../dist | Out-Null
