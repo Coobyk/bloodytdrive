@@ -6,9 +6,9 @@ the platforms affected by your work.
 ## Getting started
 
 - Read [README.md](README.md) for product behavior and
-  [build/README.md](build/README.md) for dependencies and platform build commands.
+  [blood/README.md](blood/README.md) for the Blood workspace and build commands.
 - Read [AGENTS.md](AGENTS.md) for the code map, architecture constraints and checks.
-- Use the versions specified by `go.mod`, the frontend lockfile and build tooling.
+- Use the versions specified by `go.mod`, the Blood toolchain and build tooling.
 - Discuss substantial behavior or architecture changes before implementing them.
   Check related issues and existing work to avoid overlapping changes.
 

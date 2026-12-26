@@ -356,51 +356,35 @@ Linux mount behavior depends on the desktop's GIO/GVfs integration and should st
 
 ## Build from source
 
-Use the Go version declared in [go.mod](go.mod), Node.js 22 with npm, and the pinned Wails v3 CLI below. Install the native dependencies for your platform first; see the [build guide](build/README.md) and [Wails installation guide](https://v3.wails.io/getting-started/installation/).
+TDrive is written in Blood: the desktop UI is a native Blood window (no browser
+or web UI). The Go backend at the repository root remains as the behavioural
+reference. Read [blood/README.md](blood/README.md) for the workspace layout and
+toolchain setup.
 
-Run these commands from the repository root:
+Run these commands from the `blood/` directory:
 
 ```bash
-go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.22
+blood test --all-reaching
+blood check --all-errors
 
-# Dependencies and embedded frontend
-npm --prefix frontend ci
-npm --prefix frontend run build
+# CLI binary
+blood build tdrive_cli.main -o /tmp/tdrive
 
-# CLI
-go build -o build/bin/tdrive ./cmd/tdrive
-
-# Desktop development/build
-wails3 dev
-wails3 task build      # binary only, into build/bin
-wails3 task package    # + platform packaging (.app / NSIS installer / AppImage)
+# Native desktop UI
+blood build tdrive_ui.main -o /tmp/tdrive-ui
 ```
-
-Android and iOS build commands are in the [mobile build guide](build/README.md#mobile).
 
 <details>
 <summary><strong>Run checks and tests</strong></summary>
 
-After installing the platform build dependencies, run from the repository root:
+Run from the repository root:
 
 ```bash
-go test ./...
-go vet ./...
-npm --prefix frontend run typecheck
-npm --prefix frontend run lint
-npm --prefix frontend run test:coverage
-npm --prefix frontend run build
-bash scripts/test-android-version-code.sh
-bash scripts/test-android-signer-digests.sh
+go test ./cmd/... ./backend/...
+go vet ./cmd/... ./backend/...
 ```
 
-On Linux, add `-tags=gtk3` to Go build, test, and vet commands to match this project's desktop configuration.
-
 </details>
-
-Native playback packaging is handled by the scripts under `scripts/` and the release workflow. When a bundled runtime is unavailable, TDrive can fall back to `mpv` from `PATH`; `TDRIVE_MPV_BIN` overrides that binary.
-
-The release workflow can be dispatched and retried with `scripts/release-retry.sh`. It dispatches `release.yml` for the release tag, waits for each run to finish, and starts another attempt when a run does not succeed. Every dispatched run id is recorded in a state file (`TDRIVE_RELEASE_DISPATCHED`), and an id that was already dispatched is skipped rather than counted as a fresh run, so a stale `gh run list` response cannot trigger a duplicate dispatch.
 
 <details>
 <summary><strong>Local data locations</strong></summary>

@@ -2,8 +2,9 @@
 
 Read this guide before adding or changing tests or choosing verification for a
 change. Use the relevant [architecture guide](docs/architecture/README.md) for
-the subsystem's contract, [build guidance](build/README.md) for dependencies and
-[CI workflow](.github/workflows/ci.yml) for required checks.
+the subsystem's contract, [blood/README.md](blood/README.md) for the Blood
+workspace toolchain and [CI workflow](.github/workflows/ci.yml) for required
+checks.
 
 Every test should answer: **what plausible incorrect behavior would this reject?**
 Protect user data, observable behavior and resource limits. Keep tests small
@@ -174,21 +175,15 @@ provenance and generation instructions. Investigate changed expected output befo
 regenerating it; do not make a failing golden match the implementation blindly.
 Report media tests skipped for missing tools or codecs as unverified behavior.
 
-### Frontend, gallery and platform integration
+### UI and platform integration
 
-Follow the test environments in [vite.config.ts](frontend/vite.config.ts): ordinary
-tests for logic/SSR and `*.dom.test.ts` for mounted components in happy-dom.
-TDrive's native UI lives in the Blood workspace, which has its own test suite
-(`blood test`); the legacy web frontend has no browser contract suite.
+TDrive's UI is the native Blood workspace: `blood/packages/tdrive_ui` (desktop
+shell), `tdrive_android` and `tdrive_cli`, covered by `blood test` and
+`blood check`. There is no browser or web UI and no browser contract suite.
 
-- Assert user actions and visible outcomes with stable semantic selectors where
-  available.
-- Check the [gallery contract](frontend/src/ui/gallery/README.md) for bounded
-  records, DOM, requests and leases. Exercise stale results after a generation,
-  drive or viewport change when modifying asynchronous ownership.
+- Test user actions and visible outcomes through the Blood state/effect reducer.
 - Keep wire/version tests in their owning backend package and UI translation
-  tests at the adapter or app boundary. Regenerate changed Wails bindings and
-  verify callers; do not hand-edit generated code or repeat mock echoes per method.
+  tests at the adapter or app boundary.
 - Shared changes need desktop, Android and iOS consideration. Native compilation,
   simulator checks and physical-device checks establish different things. File
   access grants, suspension, process death, native playback and device memory
@@ -211,17 +206,10 @@ and are examples to adapt to the changed behavior, not a checklist for every edi
 | Race check for changed concurrency | `go test -race -count=1 ./backend/mountwrite` |
 | Active fuzzing | `go test ./backend/crypto -run '^$' -fuzz '^FuzzRandomAccessDecryptorChunkBoundaries$' -fuzztime=30s` |
 | Gallery benchmark | `go test ./backend/projection -run '^$' -bench '^BenchmarkGallery100K$' -benchmem -count=5` |
-| Focused frontend file | In `frontend/`: `npm test -- src/ui/gallery/gallery-source.test.ts` |
-| Frontend coverage gate | In `frontend/`: `npm run test:coverage` |
+| Blood workspace | In `blood/`: `blood test --all-reaching` |
 
-- Use [build/README.md](build/README.md) for native prerequisites, Linux's `gtk3`
-  build tag and mobile tasks. Build `frontend/dist` before commands that compile
-  the root package's embedded assets. Media integration checks may need FFmpeg tools.
-- Preserve coverage gates and their intended scope. The frontend currently
-  requires 80% branches, functions, lines and statements in selected behavior
-  modules. Coverage identifies unexecuted paths; inspect assertions as well.
-  Do not lower thresholds, expand exclusions or add trivial tests to manufacture
-  a passing percentage. Preserve the lint warning ratchet too.
+- Use [blood/README.md](blood/README.md) for the Blood toolchain and workspace
+  layout. Media integration checks may need FFmpeg tools.
 - CI's race job covers selected packages. Run targeted race checks for changed
   concurrent code outside that selection as needed. The detector only observes
   executed paths; passing it does not prove every schedule safe.

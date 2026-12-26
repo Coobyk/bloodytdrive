@@ -12,10 +12,9 @@ branch and linked source before assuming a pending feature is available.
 | Vault sessions, encrypted streams or authenticated range reads | [Encryption](encryption.md) |
 | Playback, multipart range reads or local media URLs | [Media streaming](media-streaming.md) |
 | Release verification, installation or previous-copy cleanup | [Desktop updates](desktop-updates.md) |
-| Gallery pagination, virtualization, image leases and memory limits | [Gallery architecture and performance](../../frontend/src/ui/gallery/README.md) |
+| Gallery pagination, virtualization, image leases and memory limits | [Gallery API](../../blood/packages/gallery/src/api.md) |
 | Durable photo backup, discovery, staging and platform restrictions | [Photo and video backup](../../backend/photobackup/README.md) |
-| Incremental Svelte migration and shared UI components | [Svelte UI foundation](../../frontend/src/ui/README.md) |
-| Toolchain prerequisites and packaging | [Build guide](../../build/README.md) |
+| Blood workspace layout and toolchain | [Blood README](../../blood/README.md) |
 
 The repository [agent guide](../../AGENTS.md) contains working rules;
 [CONTRIBUTING.md](../../CONTRIBUTING.md) defines commit and PR conventions.
