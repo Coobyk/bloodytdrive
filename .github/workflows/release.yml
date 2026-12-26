@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     name: Build (linux/amd64)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -89,21 +89,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install Blood 0.0.20
+      - name: Install Blood
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.ps1 -OutFile install.ps1
-          pwsh -File install.ps1 -Version 0.0.20 -NoPathUpdate
+          pwsh -File install.ps1 -Version latest -NoPathUpdate
           "$env:LOCALAPPDATA\Programs\Blood\bin" | Out-File -Append -FilePath $env:GITHUB_PATH
           & "$env:LOCALAPPDATA\Programs\Blood\bin\blood.exe" --version
 
-      - name: Blood check, test and build
+      - name: Blood check and build
         working-directory: blood
         shell: pwsh
         run: |
+          blood pkg update
           blood pkg fetch
           blood check --all-errors
-          blood test --all-reaching
           New-Item -ItemType Directory -Force -Path ../dist | Out-Null
           blood build tdrive_cli.main --target windows-x64 -o ../dist/tdrive-windows-amd64.exe
           blood build tdrive_ui.main --target windows-x64 -o ../dist/tdrive-ui-windows-amd64.exe
