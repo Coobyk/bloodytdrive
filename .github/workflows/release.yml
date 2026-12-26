@@ -118,8 +118,8 @@ jobs:
       - name: Pin the Blood toolchain
         shell: pwsh
         run: |
-          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.20'
-          pwsh -File install.ps1 -Version 0.0.20 -InstallRoot $installRoot -NoPathUpdate
+          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.21'
+          pwsh -File install.ps1 -Version 0.0.21 -InstallRoot $installRoot -NoPathUpdate
           $tc = Join-Path $installRoot 'bin'
           $tc | Out-File -Append -FilePath $env:GITHUB_PATH
           & (Join-Path $tc 'blood.exe') --version
@@ -128,7 +128,7 @@ jobs:
         working-directory: blood
         shell: pwsh
         run: |
-          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.20\bin;$env:PATH"
+          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.21\bin;$env:PATH"
           blood pkg fetch
           blood check --all-errors
           New-Item -ItemType Directory -Force -Path ../dist | Out-Null
