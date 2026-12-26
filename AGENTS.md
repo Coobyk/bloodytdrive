@@ -128,8 +128,6 @@ Run these commands from the repository root unless another directory is shown.
 | Go tests | `go test . ./internal/... ./cmd/... ./backend/...` |
 | Go analysis | `go vet . ./internal/... ./cmd/... ./backend/...` |
 | Frontend checks | In `frontend/`: `npm run typecheck`, `npm run lint`, `npm run test:coverage`, `npm run build` |
-| Browser contracts | In `frontend/`: `npm run test:e2e` |
-| Gallery WebKit contracts | In `frontend/`: `npx playwright test --config playwright.gallery-webkit.config.ts` |
 
 - On Linux, direct Go build/test/vet commands need `-tags=gtk3`; pass
   `BUILD_FLAGS=-tags=gtk3` to the binding-generation task. Native prerequisites
@@ -155,8 +153,7 @@ Run these commands from the repository root unless another directory is shown.
 - For bug fixes, reproduce the failure and add a regression case when feasible.
   Test observable behavior and meaningful failure paths, not implementation trivia.
 - Use `.github/workflows/ci.yml` as the source for broader validation, including
-  race checks, generated bindings, browser contracts and platform builds.
-  Browser checks require the Playwright browsers and dependencies used by CI.
+  race checks, generated bindings and platform builds.
 - Do not weaken checks to pass CI. The frontend lint warning allowance is a
   ratchet: lower it when warnings are removed and never raise it to hide new ones.
 - Distinguish checks actually run from those unavailable or still needed.

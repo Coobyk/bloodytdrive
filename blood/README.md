@@ -80,7 +80,9 @@ blood check
   ChaCha20-Poly1305 with a 64-byte header.
 - The CLI keeps the README's JSON envelope and exit-code contract.
 - The UI is a native `pkg/ui` application over a state/effect reducer; it can
-  run with in-memory sample data without a Telegram session.
+  run with in-memory sample data without a Telegram session. It is entirely
+  native Blood: there is no WebView, Chromium or browser-based frontend, and no
+  browser contract suite.
 
 ## Android and mobile
 

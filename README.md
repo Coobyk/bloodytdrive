@@ -396,14 +396,6 @@ bash scripts/test-android-signer-digests.sh
 
 On Linux, add `-tags=gtk3` to Go build, test, and vet commands to match this project's desktop configuration.
 
-Browser tests run from `frontend/`:
-
-```bash
-npx playwright install --with-deps chromium webkit
-npm run test:e2e
-npx playwright test --config playwright.gallery-webkit.config.ts
-```
-
 </details>
 
 Native playback packaging is handled by the scripts under `scripts/` and the release workflow. When a bundled runtime is unavailable, TDrive can fall back to `mpv` from `PATH`; `TDRIVE_MPV_BIN` overrides that binary.

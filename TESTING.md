@@ -177,37 +177,22 @@ Report media tests skipped for missing tools or codecs as unverified behavior.
 ### Frontend, gallery and platform integration
 
 Follow the test environments in [vite.config.ts](frontend/vite.config.ts): ordinary
-tests for logic/SSR, `*.dom.test.ts` for mounted components in happy-dom, and
-[Playwright tests](frontend/e2e) for real browser behavior. SSR and happy-dom do
-not establish browser layout, image decoding or video playback.
+tests for logic/SSR and `*.dom.test.ts` for mounted components in happy-dom.
+TDrive's native UI lives in the Blood workspace, which has its own test suite
+(`blood test`); the legacy web frontend has no browser contract suite.
 
 - Assert user actions and visible outcomes with stable semantic selectors where
-  available. Use retrying browser assertions rather than arbitrary delays.
-- Reuse [gallery fixtures](frontend/e2e/gallery-fixtures.ts) and the
-  [video browser tests](frontend/e2e/video.spec.ts) when actual loaded image bytes
-  or media readiness matter. Setting `src` alone does not prove successful loading.
+  available.
 - Check the [gallery contract](frontend/src/ui/gallery/README.md) for bounded
   records, DOM, requests and leases. Exercise stale results after a generation,
   drive or viewport change when modifying asynchronous ownership.
-- Configure relevant Wails service responses explicitly and assert their effects.
-  The [browser mock](frontend/e2e/wails-mock.ts) rejects unknown or unconfigured
-  application calls and fails the journey even if the UI catches that error.
-  Shared startup plans and an explicit native-housekeeping allowlist keep boot
-  behavior repeatable; configure scenario-specific results rather than adding
-  permissive fallbacks.
-- [Layout tests](frontend/e2e/layout.spec.ts) state the desktop inset, gutter
-  and control heights as numbers; change them with the tokens they check.
-  [Screenshot baselines](frontend/e2e/visual.spec.ts) are recorded in WebKit on
-  macOS. After an intended visual change, refresh them with
-  `npx playwright test e2e/visual.spec.ts --project=webkit-media --update-snapshots`
-  and review the new images in the diff.
 - Keep wire/version tests in their owning backend package and UI translation
   tests at the adapter or app boundary. Regenerate changed Wails bindings and
   verify callers; do not hand-edit generated code or repeat mock echoes per method.
 - Shared changes need desktop, Android and iOS consideration. Native compilation,
-  browser emulation, simulator checks and physical-device checks establish
-  different things. File access grants, suspension, process death, native playback
-  and device memory need the corresponding platform evidence when affected.
+  simulator checks and physical-device checks establish different things. File
+  access grants, suspension, process death, native playback and device memory
+  need the corresponding platform evidence when affected.
 
 ## Verification and performance
 
@@ -228,13 +213,10 @@ and are examples to adapt to the changed behavior, not a checklist for every edi
 | Gallery benchmark | `go test ./backend/projection -run '^$' -bench '^BenchmarkGallery100K$' -benchmem -count=5` |
 | Focused frontend file | In `frontend/`: `npm test -- src/ui/gallery/gallery-source.test.ts` |
 | Frontend coverage gate | In `frontend/`: `npm run test:coverage` |
-| Browser media | In `frontend/`: `npm run test:e2e -- video.spec.ts` |
-| Gallery WebKit | In `frontend/`: `npx playwright test --config playwright.gallery-webkit.config.ts` |
 
 - Use [build/README.md](build/README.md) for native prerequisites, Linux's `gtk3`
   build tag and mobile tasks. Build `frontend/dist` before commands that compile
-  the root package's embedded assets. Browser checks need installed Playwright
-  browsers and their dependencies. Media integration checks may need FFmpeg tools.
+  the root package's embedded assets. Media integration checks may need FFmpeg tools.
 - Preserve coverage gates and their intended scope. The frontend currently
   requires 80% branches, functions, lines and statements in selected behavior
   modules. Coverage identifies unexecuted paths; inspect assertions as well.
@@ -273,4 +255,3 @@ bodies, which omit testing details unless requested.
 - [Google Go guidance on table-driven tests](https://google.github.io/styleguide/go/decisions.html#table-driven-tests)
 - [Go race detector](https://go.dev/doc/articles/race_detector)
 - [Go fuzzing](https://go.dev/doc/security/fuzz/)
-- [Playwright testing practices](https://playwright.dev/docs/best-practices)
