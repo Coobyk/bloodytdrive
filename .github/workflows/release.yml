@@ -122,9 +122,82 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  build-android:
+    name: Build (android/arm64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Android tooling
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jdk-headless unzip zip
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
+          mv /tmp/cmdtools/cmdline-tools "$SDK/cmdline-tools/latest"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+            "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" > /dev/null
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> "$GITHUB_ENV"
+          echo "$HOME/.android" > /dev/null
+
+      - name: Install Blood
+        run: |
+          curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Pin the Blood toolchain
+        run: |
+          blood toolchain install 0.0.20
+          echo "$HOME/.blood/toolchains/v0.0.20" >> "$GITHUB_PATH"
+          "$HOME/.blood/toolchains/v0.0.20/blood" --version
+
+      - name: Configure the Blood C compiler wrapper
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/blood-cc.sh" <<'SH'
+          #!/bin/bash
+          args=()
+          for a in "$@"; do
+            if [ "$a" = "-fno-gnu-inline-asm" ]; then continue; fi
+            args+=("$a")
+          done
+          exec /usr/bin/clang "${args[@]}"
+          SH
+          chmod +x "$RUNNER_TEMP/blood-cc.sh"
+          echo "BLOOD_CC=$RUNNER_TEMP/blood-cc.sh" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/blood-cache" >> "$GITHUB_ENV"
+
+      - name: Blood check and test
+        working-directory: blood
+        run: |
+          blood pkg fetch
+          blood check --all-errors
+          blood test --all-reaching
+
+      - name: Build the signed Android APK
+        working-directory: blood
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          bash android/build_apk.sh "" "$GITHUB_WORKSPACE/dist/tdrive-${GITHUB_REF_NAME:-main}-android-arm64.apk"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: blood-android-arm64
+          path: dist/*.apk
+          if-no-files-found: error
+
   release:
     name: Create GitHub Release
-    needs: [build, build-windows]
+    needs: [build, build-windows, build-android]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     permissions:

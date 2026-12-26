@@ -485,3 +485,7 @@ pub fn session_alive(handle: u64) -> bool {
         .None => false,
     }
 }
+
+pub fn android_main() -> u8 {
+    0u8
+}

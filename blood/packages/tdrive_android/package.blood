@@ -1,6 +1,7 @@
 Package {
     name: "tdrive_android"
     version: "0.1.0"
+    entry: "tdrive_android.android_main"
     deps: [
         Dep { name: "core", source: .Path { path: "../core" } }
         Dep { name: "tdrive_ui", source: .Path { path: "../tdrive_ui" }, allow_ffi: true }
@@ -30,5 +31,18 @@ Package {
             "blood_android_mail_push",
             "blood_android_mail_pop",
         ]
+        common: Link {
+            c_sources: [
+                "android/host/native_activity.c",
+                "android/host/vulkan_android.c",
+                "android/host/vulkan_text_android.c",
+                "android/host/text_android.c",
+                "android/host/text_atlas_android.c",
+                "android/host/bootstrap_android.c",
+            ]
+            include_dirs: ["android"]
+            c_flags: ["-std=c23"]
+            libs: ["android", "log", "m", "dl"]
+        }
     }
 }

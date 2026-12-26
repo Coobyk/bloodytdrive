@@ -23,23 +23,28 @@ this directory launches `android.app.NativeActivity` with
 
 ## Build
 
-Set up the Android NDK (API 28 or newer) and then run:
+Set up the Android SDK (platform 34, build-tools 34), a JDK and the NDK, then:
 
 ```sh
-# Compile the ui.android C host for arm64 (or pass ARCH=x86_64).
-./blood/android/build-host.sh
-
-# Compile the Blood ABI library with the NDK clang. The Android entry must
-# export the four blood_android_* functions from ui.android's AndroidApp.h.
-# Use the same NDK target triple as the host:
-aarch64-linux-android28-clang ...
+blood pkg fetch
+bash blood/android/build_apk.sh
 ```
 
-The `build-host.sh` script locates the fetched `ui.android` package and the NDK,
-compiles every host translation unit to `blood/android/build/<abi>/`, and prints
-the remaining Blood cdylib command. The final APK is assembled with `aapt2`,
-`zipalign`, and `apksigner`; the `@android:style/Theme.DeviceDefault.NoActionBar`
-theme keeps the app edge-to-edge with the mobile shell's own safe-area padding.
+This follows the same `ui.android` NativeActivity path as Bastion:
+
+- `blood build tdrive_android.android_main --emit cdylib --target android-arm64`
+  builds `libtdrive.so`. The `ui.android` C23 host sources are compiled into the
+  cdylib through the `ffi` link block in `packages/tdrive_android/package.blood`.
+- `build_apk.sh` links `AndroidManifest.xml` with `aapt2`, adds the native
+  library, aligns with `zipalign`, and signs the APK with `apksigner` (a debug
+  keystore by default; `ANDROID_KEYSTORE_FILE`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD` override it).
+
+The `@android:style/Theme.DeviceDefault.NoActionBar` theme keeps the app
+edge-to-edge with the mobile shell's own safe-area padding.
+
+The older `build-host.sh` script still compiles the host objects separately and
+prints a manual link command.
 
 ## Verification
 
