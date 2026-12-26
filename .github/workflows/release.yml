@@ -41,6 +41,22 @@ jobs:
           echo "$HOME/.blood/toolchains/v0.0.20" >> "$GITHUB_PATH"
           "$HOME/.blood/toolchains/v0.0.20/blood" --version
 
+      - name: Configure the Blood C compiler wrapper
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/blood-cc.sh" <<'SH'
+          #!/bin/bash
+          args=()
+          for a in "$@"; do
+            if [ "$a" = "-fno-gnu-inline-asm" ]; then continue; fi
+            args+=("$a")
+          done
+          exec /usr/bin/clang "${args[@]}"
+          SH
+          chmod +x "$RUNNER_TEMP/blood-cc.sh"
+          echo "BLOOD_CC=$RUNNER_TEMP/blood-cc.sh" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/blood-cache" >> "$GITHUB_ENV"
+
       - name: Blood check and test
         working-directory: blood
         run: |
@@ -52,18 +68,6 @@ jobs:
         working-directory: blood
         run: |
           set -euo pipefail
-          export XDG_CACHE_HOME="$RUNNER_TEMP/blood-cache"
-          cat > "$RUNNER_TEMP/blood-cc.sh" <<'SH'
-          #!/bin/bash
-          args=()
-          for a in "$@"; do
-            if [ "$a" = "-fno-gnu-inline-asm" ]; then continue; fi
-            args+=("$a")
-          done
-          exec /usr/bin/clang "${args[@]}"
-          SH
-          chmod +x "$RUNNER_TEMP/blood-cc.sh"
-          export BLOOD_CC="$RUNNER_TEMP/blood-cc.sh"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           version="${GITHUB_REF_NAME:-dev}"
           blood build tdrive_cli.main -o "$GITHUB_WORKSPACE/dist/tdrive-$version-linux-amd64"
