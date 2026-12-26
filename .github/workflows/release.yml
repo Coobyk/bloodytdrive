@@ -44,6 +44,7 @@ jobs:
       - name: Blood check and test
         working-directory: blood
         run: |
+          blood pkg fetch
           blood check --all-errors
           blood test --all-reaching
 
@@ -97,12 +98,15 @@ jobs:
       - name: Install the pinned Blood toolchain
         shell: pwsh
         run: |
-          $root = Join-Path $env:LOCALAPPDATA 'Programs\Blood'
-          $blood = Get-ChildItem -Path $root -Recurse -Filter blood.exe | Where-Object { $_.FullName -notmatch 'toolchains' } | Select-Object -First 1
+          $roots = @((Join-Path $env:LOCALAPPDATA 'Programs\Blood'), (Join-Path $env:USERPROFILE '.blood')) | Where-Object { Test-Path $_ }
+          $blood = Get-ChildItem -Path $roots -Recurse -Filter blood.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch 'toolchains' } | Select-Object -First 1
           if (-not $blood) { throw 'blood.exe not found' }
           & $blood.FullName toolchain install 0.0.20
-          $tc = Get-ChildItem -Path $root -Recurse -Filter blood.exe | Where-Object { $_.FullName -match '0\.0\.20' } | Select-Object -First 1
-          if (-not $tc) { throw 'pinned toolchain not found' }
+          $tc = Get-ChildItem -Path $roots -Recurse -Filter blood.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '0\.0\.20' } | Select-Object -First 1
+          if (-not $tc) {
+            Get-ChildItem -Path $roots -Recurse -ErrorAction SilentlyContinue | Select-Object -First 40 FullName | Out-String | Write-Host
+            throw 'pinned toolchain not found'
+          }
           $tc.FullName | Out-File -Append -FilePath $env:GITHUB_PATH
           & $tc.FullName --version
 
