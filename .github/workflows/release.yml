@@ -118,8 +118,9 @@ jobs:
       - name: Pin the Blood toolchain
         shell: pwsh
         run: |
-          & "$env:LOCALAPPDATA\Programs\Blood\bin\blood.exe" toolchain install 0.0.20
-          $tc = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.20\bin'
+          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.20'
+          pwsh -File install.ps1 -Version 0.0.20 -InstallRoot $installRoot -NoPathUpdate
+          $tc = Join-Path $installRoot 'bin'
           $tc | Out-File -Append -FilePath $env:GITHUB_PATH
           & (Join-Path $tc 'blood.exe') --version
 
