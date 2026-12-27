@@ -133,9 +133,10 @@ jobs:
           blood pkg fetch
           blood check --all-errors
           New-Item -ItemType Directory -Force -Path ../dist | Out-Null
-          blood build tdrive_cli.main --target windows-x64 -o ../dist/tdrive-windows-amd64.exe
-          blood build tdrive_ui.main --target windows-x64 -o ../dist/tdrive-ui-windows-amd64.exe
-          python scripts/windows_gui_subsystem.py ../dist/tdrive-ui-windows-amd64.exe
+          $version = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
+          blood build tdrive_cli.main --target windows-x64 -o ../dist/tdrive-$version-windows-amd64.exe
+          blood build tdrive_ui.main --target windows-x64 -o ../dist/tdrive-ui-$version-windows-amd64.exe
+          python scripts/windows_gui_subsystem.py ../dist/tdrive-ui-$version-windows-amd64.exe
 
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
