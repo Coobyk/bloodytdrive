@@ -13,7 +13,12 @@ pub fn data_dir() -> str needs { std.sys.Env, std.sys.Fs } {
         std.path.join(xdg, "tdrive")
     } else {
         let home = std.sys.Env.var_non_empty("HOME") ?? ""
-        if home.is_empty() { "tdrive" } else { "${home}/.local/share/tdrive" }
+        if !home.is_empty() {
+            "${home}/.local/share/tdrive"
+        } else {
+            let local = std.sys.Env.var_non_empty("LOCALAPPDATA") ?? ""
+            if local.is_empty() { "tdrive" } else { std.path.join(local, "tdrive") }
+        }
     }
     let _ = std.sys.Fs.make_dir_all(dir) catch { std.sys.IoError { .. } => () }
     dir

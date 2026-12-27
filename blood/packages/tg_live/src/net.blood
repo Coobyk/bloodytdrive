@@ -106,9 +106,8 @@ pub fn connect(ip: u32, port: u16, dc: i32) -> Connection needs { std.os.Libc } 
 
 /// Open a plain (non-obfuscated) abridged connection to the Telegram data centre.
 pub fn connect_plain(ip: u32, port: u16) -> Connection needs { std.os.Libc } fails { std.os.Errno } {
-    let timeout = std.os.Timespec { sec: 5, nsec: 0 }
     let addr = std.sys.SocketAddr.V4 { ip: std.sys.Ipv4Addr.from_bits(ip), port: port }
-    let fd = std.os.tcp_connect_addr(addr, .Some(timeout))?
+    let fd = std.os.tcp_connect_addr(addr, Option.None)?
     let raw_fd = std.os.into_raw(move fd)
     let wfd = std.os.from_raw(raw_fd)
     let marker: [u8; 1] = [0xef]
