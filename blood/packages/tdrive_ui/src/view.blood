@@ -20,6 +20,7 @@ pub fn short_size(n: u64) -> str {
 
 priv fn text_c(s: str, size: f32, color: bloodui.Rgba) -> bloodui.TextElement {
     bloodui.text(s.clone()).font_size(bloodui.px(size)).text_color(color)
+        .font(bloodui.Font { family: "Geist".clone(), weight: bloodui.FontWeight.Normal, style: bloodui.FontStyle.Normal })
 }
 
 priv fn button_id(id: str, label: str, bg: bloodui.Rgba, fg: bloodui.Rgba) -> bloodui.Div {

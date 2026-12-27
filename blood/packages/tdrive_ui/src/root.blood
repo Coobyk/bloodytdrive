@@ -237,6 +237,22 @@ priv fn wire_dynamic(mut window: bloodui.Window, s: tdrive_ui.state.State) {
 }
 
 
+
+priv fn load_geist(mut window: bloodui.Window, home: str) -> bool needs { std.sys.Fs } {
+    let dirs: Vec<str> = ["", "${home}/", "assets/"]
+    for dir in dirs {
+        let ok = try {
+            let _ = window.ui.text_system.load_font_file("Geist", .Normal, .Normal, "${dir}Geist-Regular.ttf")?
+            let _ = window.ui.text_system.load_font_file("Geist", .Bold, .Normal, "${dir}Geist-Bold.ttf")?
+            true
+        } catch {
+            _ => false,
+        }
+        if ok { return true }
+    }
+    false
+}
+
 priv fn boot_shell(home: str) -> Option<(bloodui.App, bloodui.NativeWindow)> needs { std.sys.Fs, ui.WindowHost } {
     let app = bloodui.App.new()
     let initial = tdrive_ui.state.State { theme: tdrive_ui.desktop.load_theme(home) }
@@ -247,6 +263,9 @@ priv fn boot_shell(home: str) -> Option<(bloodui.App, bloodui.NativeWindow)> nee
         bounds: bloodui.WindowBounds.Windowed { bounds: bounds }
         title: "TDrive"
     })? } catch { _ => { app.close(); return .None } }
+    if !load_geist(mut native.window, home.clone()) {
+        let _ = try { native.window.load_embedded_font()? } catch { _ => 0u64 }
+    }
     .Some((app, native))
 }
 

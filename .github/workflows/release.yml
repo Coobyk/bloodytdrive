@@ -86,6 +86,7 @@ jobs:
           version="${GITHUB_REF_NAME:-dev}"
           blood build tdrive_cli.main -o "$GITHUB_WORKSPACE/dist/tdrive-$version-linux-amd64"
           blood build tdrive_ui.main -o "$GITHUB_WORKSPACE/dist/tdrive-ui-$version-linux-amd64"
+          cp packages/tdrive_ui/assets/Geist-Regular.ttf packages/tdrive_ui/assets/Geist-Bold.ttf "$GITHUB_WORKSPACE/dist/"
 
       - name: Generate checksums
         run: |
@@ -136,6 +137,7 @@ jobs:
           blood build tdrive_cli.main --target windows-x64 -o ../dist/tdrive-windows-amd64.exe
           blood build tdrive_ui.main --target windows-x64 -o ../dist/tdrive-ui-windows-amd64.exe
           python scripts/windows_gui_subsystem.py ../dist/tdrive-ui-windows-amd64.exe
+          Copy-Item packages/tdrive_ui/assets/Geist-Regular.ttf, packages/tdrive_ui/assets/Geist-Bold.ttf ../dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
