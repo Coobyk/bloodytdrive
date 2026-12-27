@@ -272,6 +272,7 @@ priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, s
             .None => ()
         }
     }
+    log_line(mut w, "connecting to 149.154.175.52:443")
     let conn = try {
         tdrive.tg_live.connect(DC1_IP, PORT, DC_ID)?
     } catch {
@@ -384,6 +385,7 @@ priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome 
         },
     }
     w.client = .Some(client)
+    log_line(mut w, "sendCode reply received")
     match tdrive.tg_live.parse_sent_code(reply.view_of()) {
         .Some(info) => {
             if info.already_authorized {
