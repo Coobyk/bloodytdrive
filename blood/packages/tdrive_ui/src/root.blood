@@ -325,7 +325,13 @@ pub fn main() -> u8 needs { std.os.Libc } {
                 }
                 wire_dynamic(mut native.window, state)
                 let width = native.window.viewport_size().width.value
-                let tree = tdrive_ui.view.view(state, width)
+                let focus = match global_of(app) {
+                    .Some(g) => g.focus.clone(),
+                    .None => "",
+                }
+                let now_ns = std.time.wall_ns().to_u64()
+                let blink = (now_ns / 400_000_000u64) % 2u64 == 0u64
+                let tree = tdrive_ui.view.view(state, width, focus, blink)
                 try {
                     let frame = native.window.render(tree)?
                     let native_frame = bloodui.compile_frame(frame.batches, native.window.scale_factor())
