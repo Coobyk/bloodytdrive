@@ -247,7 +247,7 @@ priv fn fill_entropy() -> tdrive.tg_live.ExchangeEntropy needs { std.sys.Random 
     to_entropy(seed)
 }
 
-priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, std.sys.Random, std.sys.Net } {
+priv fn connect_and_auth(mut w: Worker, now: u64, events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>) -> bool needs { std.os.Libc, std.sys.Random, std.sys.Net } {
     w.last_error = ""
     match w.client {
         .Some(client) => {
@@ -273,6 +273,7 @@ priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, s
         }
     }
     log_line(mut w, "connecting to 149.154.175.52:443")
+    flush_logs(events, mut w)
     let conn = try {
         tdrive.tg_live.connect(DC1_IP, PORT, DC_ID)?
     } catch {
@@ -284,6 +285,7 @@ priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, s
         },
     }
     log_line(mut w, "connected to 149.154.175.52:443")
+    flush_logs(events, mut w)
     match w.session {
         .Some(session) => {
             w.client = .Some(tdrive.tg_live.Client.new(move conn, session))
@@ -311,6 +313,7 @@ priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, s
         },
     }
     log_line(mut w, "auth key exchanged")
+    flush_logs(events, mut w)
     let (conn2, session2) = exchanged
     w.session = .Some(session2.clone())
     w.client = .Some(tdrive.tg_live.Client.new(move conn2, session2))
@@ -346,9 +349,9 @@ priv fn whoami_client(mut w: Worker, now: u64) -> Option<tdrive.core.User> needs
     user
 }
 
-priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Clock, std.sys.Random , std.sys.Net } {
+priv fn send_code_step(mut w: Worker, phone: str, started: u64, events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>) -> LoginOutcome needs { std.os.Libc, std.sys.Clock, std.sys.Random , std.sys.Net } {
     w.phone = phone.clone()
-    if !connect_and_auth(mut w, started) {
+    if !connect_and_auth(mut w, started, events) {
         return .Failed(if w.last_error.is_empty() { "Could not reach Telegram" } else { w.last_error.clone() })
     }
     let query = try {
@@ -400,11 +403,11 @@ priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome 
     }
 }
 
-priv fn submit_code_step(mut w: Worker, code: str, now: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Random , std.sys.Net } {
+priv fn submit_code_step(mut w: Worker, code: str, now: u64, events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>) -> LoginOutcome needs { std.os.Libc, std.sys.Random , std.sys.Net } {
     if w.phone_code_hash.is_empty() {
         return .Failed("Request a login code first")
     }
-    if !connect_and_auth(mut w, now) {
+    if !connect_and_auth(mut w, now, events) {
         return .Failed(if w.last_error.is_empty() { "Could not reach Telegram" } else { w.last_error.clone() })
     }
     let client = match w.client {
@@ -436,8 +439,8 @@ priv fn submit_code_step(mut w: Worker, code: str, now: u64) -> LoginOutcome nee
     }
 }
 
-priv fn submit_password_step(mut w: Worker, password: str, now: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Random , std.sys.Net } {
-    if !connect_and_auth(mut w, now) {
+priv fn submit_password_step(mut w: Worker, password: str, now: u64, events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>) -> LoginOutcome needs { std.os.Libc, std.sys.Random , std.sys.Net } {
+    if !connect_and_auth(mut w, now, events) {
         return .Failed(if w.last_error.is_empty() { "Could not reach Telegram" } else { w.last_error.clone() })
     }
     let client = match w.client {
@@ -658,7 +661,7 @@ priv fn restore_step(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w:
                     if !w.authorized {
                         return
                     }
-                    if !connect_and_auth(mut w, now_ns()) {
+                    if !connect_and_auth(mut w, now_ns(), events) {
                         push_event(events, .SyncFailed(if w.last_error.is_empty() { "Could not reach Telegram" } else { w.last_error.clone() }))
                         return
                     }
@@ -711,13 +714,13 @@ pub fn run(
                         log_line(mut w, "sendCode requested")
                         log_line(mut w, "dialing 149.154.175.52:443")
                         flush_logs(events, mut w)
-                        let outcome = send_code_step(mut w, phone, now_ns())
+                        let outcome = send_code_step(mut w, phone, now_ns(), events)
                         push_event(events, login_event(outcome))
                     }
                     .SubmitCode(code) => {
                         log_line(mut w, "submitCode requested")
                         flush_logs(events, mut w)
-                        let outcome = submit_code_step(mut w, code, now_ns())
+                        let outcome = submit_code_step(mut w, code, now_ns(), events)
                         let signed = outcome is .SignedIn
                         push_event(events, login_event(outcome))
                         if signed {
@@ -727,7 +730,7 @@ pub fn run(
                     .SubmitPassword(password) => {
                         log_line(mut w, "submitPassword requested")
                         flush_logs(events, mut w)
-                        let outcome = submit_password_step(mut w, password, now_ns())
+                        let outcome = submit_password_step(mut w, password, now_ns(), events)
                         let signed = outcome is .SignedIn
                         push_event(events, login_event(outcome))
                         if signed {
