@@ -709,6 +709,7 @@ pub fn run(
                 match command {
                     .SendCode(phone) => {
                         log_line(mut w, "sendCode requested")
+                        log_line(mut w, "dialing 149.154.175.52:443")
                         flush_logs(events, mut w)
                         let outcome = send_code_step(mut w, phone, now_ns())
                         push_event(events, login_event(outcome))
