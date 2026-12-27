@@ -721,7 +721,7 @@ pub fn run(
                                 flush_logs(events, mut w)
                                 w.client = .None
                                 send_code_step(mut w, phone.clone(), now_ns(), events)
-                            } else { .Failed(m) },
+                            } else { LoginOutcome.Failed(m) },
                             other => other,
                         }
                         push_event(events, login_event(outcome))
