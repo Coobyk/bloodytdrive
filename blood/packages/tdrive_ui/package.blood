@@ -11,7 +11,7 @@ Package {
         Dep { name: "projection", source: .Path { path: "../projection" } },
         Dep { name: "gallery", source: .Path { path: "../gallery" } },
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
-        Dep { name: "ui.app", source: .Blood, allow_ffi: true },
+        Dep { name: "bloodui", source: .Git { url: "https://github.com/Mail-0/BloodUI.git", rev: "150b63f09a00503fe28c4d69764e4e62eab9f5c6" }, allow_ffi: true, caps: [.Fs] },
         Dep { name: "ui.android", source: .Blood, allow_ffi: true },
     ]
     ffi: Ffi {}

@@ -282,7 +282,7 @@ pub fn plan_folder(top_name: str, entries: [WalkEntry], existing: [ExistingNode]
             }
             known.insert(entry.rel_path.clone())
             plan.folders.push(PlannedFolder {
-                rel_path: entry.rel_path,
+                rel_path: entry.rel_path.clone(),
                 parent_rel: parent_rel,
                 name: name,
                 reused: resolution.reused,
@@ -318,7 +318,7 @@ pub fn plan_folder(top_name: str, entries: [WalkEntry], existing: [ExistingNode]
             break
         }
         plan.files.push(PlannedFile {
-            rel_path: entry.rel_path,
+            rel_path: entry.rel_path.clone(),
             parent_rel: parent_rel,
             name: name,
             size: entry.size,

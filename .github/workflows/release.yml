@@ -40,9 +40,9 @@ jobs:
 
       - name: Pin the Blood toolchain
         run: |
-          blood toolchain install 0.0.20
-          echo "$HOME/.blood/toolchains/v0.0.20" >> "$GITHUB_PATH"
-          "$HOME/.blood/toolchains/v0.0.20/blood" --version
+          blood toolchain install 0.0.24
+          echo "$HOME/.blood/toolchains/v0.0.24" >> "$GITHUB_PATH"
+          "$HOME/.blood/toolchains/v0.0.24/blood" --version
 
       - name: Configure the Blood C compiler wrapper
         run: |
@@ -118,8 +118,8 @@ jobs:
       - name: Pin the Blood toolchain
         shell: pwsh
         run: |
-          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.21'
-          pwsh -File install.ps1 -Version 0.0.21 -InstallRoot $installRoot -NoPathUpdate
+          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.24'
+          pwsh -File install.ps1 -Version 0.0.24 -InstallRoot $installRoot -NoPathUpdate
           $tc = Join-Path $installRoot 'bin'
           $tc | Out-File -Append -FilePath $env:GITHUB_PATH
           & (Join-Path $tc 'blood.exe') --version
@@ -128,7 +128,7 @@ jobs:
         working-directory: blood
         shell: pwsh
         run: |
-          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.21\bin;$env:PATH"
+          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.24\bin;$env:PATH"
           blood pkg update
           blood pkg fetch
           blood check --all-errors
@@ -176,9 +176,9 @@ jobs:
 
       - name: Pin the Blood toolchain
         run: |
-          blood toolchain install 0.0.20
-          echo "$HOME/.blood/toolchains/v0.0.20" >> "$GITHUB_PATH"
-          "$HOME/.blood/toolchains/v0.0.20/blood" --version
+          blood toolchain install 0.0.24
+          echo "$HOME/.blood/toolchains/v0.0.24" >> "$GITHUB_PATH"
+          "$HOME/.blood/toolchains/v0.0.24/blood" --version
 
       - name: Configure the Blood C compiler wrapper
         run: |

@@ -1,74 +1,321 @@
-//! Entry point for the native TDrive desktop shell.
+//! Entry point for the native TDrive desktop shell (BloodUI).
 
 namespace tdrive_ui
+
+pub struct UiGlobal {
+    pub state: tdrive_ui.state.State
+    pub focus: str = ""
+    pub pending: Vec<tdrive_ui.state.Msg> = []
+}
+
+impl bloodui.Global for UiGlobal {
+    fn key() -> str { "tdrive.ui.global" }
+}
+
+priv fn global_of(app: bloodui.App) -> Option<UiGlobal> {
+    try { .Some(app.get_global<UiGlobal>()?) } catch { _ => .None }
+}
+
+priv fn push_msg(mut app: bloodui.App, move msg: tdrive_ui.state.Msg) -> bool {
+    try {
+        app.update_global<UiGlobal, bool>(|mut g, _app| {
+            g.pending.push(msg.clone())
+            true
+        })?
+    } catch {
+        _ => false,
+    }
+}
+
+
+priv fn apply_msg(
+    mut app: bloodui.App,
+    move msg: tdrive_ui.state.Msg,
+    commands: std.sync.Shared<std.sync.Mutex<Vec<tdrive_ui.live.Command>>>,
+    events: std.sync.Shared<std.sync.Mutex<Vec<tdrive_ui.live.Event>>>,
+    home: str,
+) -> bool needs { std.sys.Fs } {
+    app.update_global<UiGlobal, bool> { g, _ =>
+        let fx = tdrive_ui.state.update(mut g.state, msg.clone())
+        let copy = fx.copy_logs
+        if fx.save_prefs { tdrive_ui.desktop.save_theme(home.clone(), g.state.theme) }
+        tdrive_ui.desktop.dispatch_effects(g.state, fx, commands)
+        let evs = tdrive_ui.live.drain_events(events)
+        for ev in evs { tdrive_ui.desktop.apply_event(mut g.state, ev.clone()) }
+        copy
+    } ?? false
+}
+
+
+priv fn apply_live(mut app: bloodui.App, events: std.sync.Shared<std.sync.Mutex<Vec<tdrive_ui.live.Event>>>) -> bool {
+    app.update_global<UiGlobal, bool> { g, _ =>
+        let evs = tdrive_ui.live.drain_events(events)
+        for ev in evs { tdrive_ui.desktop.apply_event(mut g.state, ev.clone()) }
+        true
+    } ?? false
+}
+
+priv fn push_copy_toast(mut app: bloodui.App, ok: bool) -> bool {
+    app.update_global<UiGlobal, bool> { g, _ =>
+        if ok { g.state.push_toast(.Info, "Logs copied to clipboard") }
+        else { g.state.push_toast(.Warn, "Could not copy logs") }
+        true
+    } ?? false
+}
+
+priv fn take_pending(mut app: bloodui.App) -> Vec<tdrive_ui.state.Msg> {
+    try {
+        app.update_global<UiGlobal, Vec<tdrive_ui.state.Msg>>(|mut g, _app| {
+            let v = g.pending.clone()
+            g.pending = []
+            v
+        })?
+    } catch {
+        _ => [],
+    }
+}
+
+priv fn set_focus(mut app: bloodui.App, focus: str) -> bool {
+    try {
+        app.update_global<UiGlobal, bool>(|mut g, _app| {
+            g.focus = focus.clone()
+            true
+        })?
+    } catch {
+        _ => false,
+    }
+}
+
+priv fn state_of(app: bloodui.App) -> Option<tdrive_ui.state.State> {
+    let .Some(g) = global_of(app) else { return .None }
+    .Some(g.state.clone())
+}
+
+priv fn on_mouse(mut app: bloodui.App, ev: bloodui.MouseDispatch) -> bool {
+    if !(ev.event is .Up(_)) { return false }
+    let .Some(el) = ev.element else { return false }
+    let name = el.value.clone()
+    match name {
+        "auth-send-code" => return push_msg(mut app, tdrive_ui.state.Msg.SignIn),
+        "auth-verify" => return push_msg(mut app, tdrive_ui.state.Msg.AuthVerifyCode),
+        "auth-password-submit" => return push_msg(mut app, tdrive_ui.state.Msg.AuthPasswordSubmit),
+        "auth-copy-logs" => return push_msg(mut app, tdrive_ui.state.Msg.CopyLogs),
+        "settings-copy-logs" => return push_msg(mut app, tdrive_ui.state.Msg.CopyLogs),
+        "vault-unlock" => return push_msg(mut app, tdrive_ui.state.Msg.VaultUnlock),
+        "nav-drive" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.MyDrive)),
+        "nav-gallery" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.Gallery)),
+        "nav-media" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.Media)),
+        "nav-activity" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.Activity)),
+        "nav-trash" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.Trash)),
+        "nav-settings" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.Settings)),
+        "top-back" => return push_msg(mut app, tdrive_ui.state.Msg.GoBack),
+        "top-forward" => return push_msg(mut app, tdrive_ui.state.Msg.GoForward),
+        "top-refresh" => return push_msg(mut app, tdrive_ui.state.Msg.Refresh),
+        "top-new-folder" => return push_msg(mut app, tdrive_ui.state.Msg.OpenModal(.NewFolder)),
+        "top-upload" => return push_msg(mut app, tdrive_ui.state.Msg.UploadFile),
+        "top-activity" => return push_msg(mut app, tdrive_ui.state.Msg.ToggleActivity),
+        "top-settings" => return push_msg(mut app, tdrive_ui.state.Msg.ChooseSection(.Settings)),
+        "action-rename" => return push_msg(mut app, tdrive_ui.state.Msg.OpenModal(.Rename)),
+        "action-delete" => return push_msg(mut app, tdrive_ui.state.Msg.OpenModal(.DeleteConfirm)),
+        "modal-cancel" => return push_msg(mut app, tdrive_ui.state.Msg.CloseModal),
+        "settings-theme-toggle" => return push_msg(mut app, tdrive_ui.state.Msg.ToggleTheme),
+        "settings-activity-toggle" => return push_msg(mut app, tdrive_ui.state.Msg.ToggleActivity),
+        "settings-sign-out" => return push_msg(mut app, tdrive_ui.state.Msg.SignOut),
+        _ => (),
+    }
+    if name.starts_with("row:") {
+        return push_msg(mut app, tdrive_ui.state.Msg.Select(name[4..name.len()].clone()))
+    }
+    if name.starts_with("gallery:") {
+        return push_msg(mut app, tdrive_ui.state.Msg.Preview(name[8..name.len()].clone()))
+    }
+    if name.starts_with("toast:") {
+        let digits = name[6..name.len()].clone()
+        let id = parse_id(digits)
+        return push_msg(mut app, tdrive_ui.state.Msg.DismissToast(id))
+    }
+    if name == "action-preview" {
+        let .Some(s) = state_of(app) else { return false }
+        return push_msg(mut app, tdrive_ui.state.Msg.Preview(s.selected.clone()))
+    }
+    if name == "modal-confirm" {
+        let .Some(s) = state_of(app) else { return false }
+        let msg = if s.modal is .NewFolder { tdrive_ui.state.Msg.ConfirmNewFolder }
+            else if s.modal is .Rename { tdrive_ui.state.Msg.ConfirmRename }
+            else if s.modal is .DeleteConfirm { tdrive_ui.state.Msg.ConfirmDelete }
+            else { tdrive_ui.state.Msg.CloseModal }
+        return push_msg(mut app, msg)
+    }
+    if name.starts_with("field-") {
+        return set_focus(mut app, name)
+    }
+    false
+}
+
+priv fn parse_id(s: str) -> u64 {
+    let out = 0u64
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b < '0' || b > '9' { return out }
+        out = out * 10u64 + (b - '0').to_u64()
+        i += 1u64
+    }
+    out
+}
+
+priv fn field_value(s: tdrive_ui.state.State, focus: str) -> str {
+    match focus {
+        "field-phone" => s.auth_phone.clone(),
+        "field-code" => s.auth_code.clone(),
+        "field-password" => s.auth_password.clone(),
+        "field-vault" => s.vault_password.clone(),
+        "field-search" => s.search.clone(),
+        "field-modal" => if s.modal is .Rename { s.rename_name.clone() } else { s.new_folder_name.clone() },
+        _ => "",
+    }
+}
+
+priv fn field_msg(focus: str, value: str) -> Option<tdrive_ui.state.Msg> {
+    match focus {
+        "field-phone" => .Some(tdrive_ui.state.Msg.PhoneChanged(value.clone())),
+        "field-code" => .Some(tdrive_ui.state.Msg.CodeChanged(value.clone())),
+        "field-password" => .Some(tdrive_ui.state.Msg.AuthPasswordChanged(value.clone())),
+        "field-vault" => .Some(tdrive_ui.state.Msg.VaultPasswordChanged(value.clone())),
+        "field-search" => .Some(tdrive_ui.state.Msg.SearchChanged(value.clone())),
+        "field-modal" => .Some(tdrive_ui.state.Msg.NewFolderNameChanged(value.clone())),
+        _ => .None,
+    }
+}
+
+priv fn on_key(mut app: bloodui.App, event: bloodui.KeyDownEvent, _: Option<bloodui.FocusId>) -> bool {
+    let key = event.keystroke.key.clone()
+    let .Some(g) = global_of(app) else { return false }
+    let focus = g.focus.clone()
+    let .Some(s) = state_of(app) else { return false }
+    if key == "enter" {
+        match tdrive_ui.state.screen(s) {
+            .VaultUnlock => return push_msg(mut app, tdrive_ui.state.Msg.VaultUnlock),
+            .Main => return false,
+            _ => (),
+        }
+        if s.auth is .WaitingPassword { return push_msg(mut app, tdrive_ui.state.Msg.AuthPasswordSubmit) }
+        if s.auth is .Unconfigured || s.auth is .Failed { return push_msg(mut app, tdrive_ui.state.Msg.SignIn) }
+        return push_msg(mut app, tdrive_ui.state.Msg.AuthVerifyCode)
+    }
+    if focus.is_empty() { return false }
+    let current = field_value(s, focus.clone())
+    if key == "backspace" {
+        let shortened = if current.len() > 0u64 { current[0..current.len() - 1u64].clone() } else { current.clone() }
+        let .Some(m) = field_msg(focus, shortened) else { return false }
+        return push_msg(mut app, m)
+    }
+    let .Some(ch) = event.keystroke.key_char else { return false }
+    if ch.len() == 0u64 { return false }
+    let next = "${current}${ch}"
+    let .Some(m) = field_msg(focus, next) else { return false }
+    push_msg(mut app, m)
+}
+
+
+priv fn wire_dynamic(mut window: bloodui.Window, s: tdrive_ui.state.State) {
+    window.on_mouse(bloodui.ElementId.new("field-phone"), on_mouse)
+    window.on_mouse(bloodui.ElementId.new("field-code"), on_mouse)
+    window.on_mouse(bloodui.ElementId.new("field-password"), on_mouse)
+    window.on_mouse(bloodui.ElementId.new("field-vault"), on_mouse)
+    window.on_mouse(bloodui.ElementId.new("field-search"), on_mouse)
+    window.on_mouse(bloodui.ElementId.new("field-modal"), on_mouse)
+    for e in tdrive_ui.state.visible_entries(s) {
+        window.on_mouse(bloodui.ElementId.new("row:${e.id}"), on_mouse)
+    }
+    for item in tdrive_ui.state.gallery_page_items(s) {
+        window.on_mouse(bloodui.ElementId.new("gallery:${item.file_id}"), on_mouse)
+    }
+    for t in s.toasts {
+        window.on_mouse(bloodui.ElementId.new("toast:${t.id}"), on_mouse)
+    }
+}
+
+
+priv fn boot_shell(home: str) -> Option<(bloodui.App, bloodui.NativeWindow)> needs { std.sys.Fs, ui.WindowHost } {
+    let app = bloodui.App.new()
+    let initial = tdrive_ui.state.State { theme: tdrive_ui.desktop.load_theme(home) }
+    try { app.set_global<UiGlobal>(UiGlobal { state: initial })? } catch { _ => { app.close(); return .None } }
+    let wid = bloodui.WindowId { value: 0u64 }
+    let bounds = bloodui.Bounds.new(bloodui.point(bloodui.px(0.0), bloodui.px(0.0)), bloodui.size(bloodui.px(1280.0), bloodui.px(820.0)))
+    let native = try { bloodui.NativeWindow.open(wid, bloodui.WindowOptions {
+        bounds: bloodui.WindowBounds.Windowed { bounds: bounds }
+        title: "TDrive"
+    })? } catch { _ => { app.close(); return .None } }
+    .Some((app, native))
+}
 
 pub fn main() -> u8 needs { std.os.Libc } {
     provide { std.sys.Host } {
     provide { std.tasks.PoolTasks } {
-        provide { ui.WindowHost } {
-            let home = tdrive_ui.desktop.data_dir()
-            let commands = std.sync.Shared.new_mutex<Vec<tdrive_ui.live.Command>>(Vec.new<tdrive_ui.live.Command>())
-            let events = std.sync.Shared.new_mutex<Vec<tdrive_ui.live.Event>>(Vec.new<tdrive_ui.live.Event>())
-            let state = tdrive_ui.state.State { theme: tdrive_ui.desktop.load_theme(home) }
-            let last_key = ""
-            let r = ui.app.Runner.open<ui.app.Main, tdrive_ui.state.Msg>()
-            defer r.close()
-            scope {
-                let task = fork {
-                    tdrive_ui.live.run(move commands.share(), move events.share(), home.clone())
-                }
-                let running = true
-                let copy_logs = false
-                while running {
-                    let next = r.next(
-                        mut state,
-                        |_s, mut shell| {
-                            shell.window(ui.app.MAIN, "TDrive", 1280.0, 820.0)
-                            shell.every("poll", std.time.millis(80), tdrive_ui.state.Msg.Tick)
-                        },
-                        |_id, s, mut v| {
-                            tdrive_ui.view.draw(s, mut v)
-                        },
-                        |mut s, move msg, mut _cmds| {
-                            let fx = tdrive_ui.state.update(mut s, move msg)
-                            if fx.copy_logs {
-                                copy_logs = true
-                            }
-                            if fx.save_prefs {
-                                tdrive_ui.desktop.save_theme(home, s.theme)
-                            }
-                            tdrive_ui.desktop.dispatch_effects(s, fx, commands)
-                            let pending = tdrive_ui.live.drain_events(events)
-                            for ev in pending {
-                                tdrive_ui.desktop.apply_event(mut s, ev.clone())
-                            }
-                            last_key = tdrive_ui.desktop.next_load_key(s, commands, last_key)
-                        },
-                    )
-                    if copy_logs {
-                        copy_logs = false
-                        let handle = r.window_handle(ui.app.MAIN)
-                        let text = tdrive_ui.state.logs_text(state)
-                        let ok = ui.engine.host_clipboard_write(handle, text)
-                        tdrive_ui.state.push_log(mut state, if ok { "logs copied to clipboard" } else { "could not copy logs to clipboard" })
-                        if ok {
-                            state.push_toast(.Info, "Logs copied to clipboard")
-                        } else {
-                            state.push_toast(.Warn, "Could not copy logs")
-                        }
-                    }
-                    if !next {
-                        running = false
-                    }
-                }
-                tdrive_ui.live.enqueue(commands, .Stop)
-                std.tasks.Task.join_ok<()>(move task)
-            }
-            std.sync.Shared.release_mutex<Vec<tdrive_ui.live.Command>>(move commands)
-            std.sync.Shared.release_mutex<Vec<tdrive_ui.live.Event>>(move events)
-            0u8
+    provide { ui.WindowHost } {
+        let home = tdrive_ui.desktop.data_dir()
+        let .Some((app, native)) = boot_shell(home.clone()) else { return 1u8 }
+        let _ = native.window.set_key_down_handler(Option.Some(on_key))
+        for id in [
+            "auth-send-code", "auth-verify", "auth-password-submit", "auth-copy-logs",
+            "settings-copy-logs", "vault-unlock", "nav-drive", "nav-gallery", "nav-media",
+            "nav-activity", "nav-trash", "nav-settings", "top-back", "top-forward",
+            "top-refresh", "top-new-folder", "top-upload", "top-activity", "top-settings",
+            "action-preview", "action-rename", "action-delete", "modal-cancel", "modal-confirm",
+            "settings-theme-toggle", "settings-activity-toggle", "settings-sign-out",
+        ] {
+            native.window.on_mouse(bloodui.ElementId.new(id.clone()), on_mouse)
         }
-    }
-    }
+        let commands = std.sync.Shared.new_mutex<Vec<tdrive_ui.live.Command>>(Vec.new<tdrive_ui.live.Command>())
+        let events = std.sync.Shared.new_mutex<Vec<tdrive_ui.live.Event>>(Vec.new<tdrive_ui.live.Event>())
+        let running = true
+        scope {
+            while running {
+                let pending = take_pending(mut app)
+                let want_copy = false
+                for msg in pending {
+                    let copied = apply_msg(mut app, msg.clone(), commands, events, home.clone())
+                    if copied { want_copy = true }
+                }
+                let _ = apply_live(mut app, events)
+                let state = match global_of(app) {
+                    .Some(g) => g.state.clone(),
+                    .None => tdrive_ui.state.State {},
+                }
+                if want_copy {
+                    let text = tdrive_ui.state.logs_text(state)
+                    let ok = native.write_clipboard(text)
+                    let _ = push_copy_toast(mut app, ok)
+                }
+                let evs = native.poll_events(16u64)
+                let closing = false
+                for ev in evs {
+                    match ev {
+                        .Mouse(m) => {
+                            let _ = native.window.dispatch_mouse(m, mut app)
+                        },
+                        .KeyDown(k) => {
+                            let _ = native.window.dispatch_key_down(k, mut app)
+                        },
+                        .Close => closing = true,
+                        _ => (),
+                    }
+                }
+                wire_dynamic(mut native.window, state)
+                let width = native.window.viewport_size().width.value
+                let tree = tdrive_ui.view.view(state, width)
+                try {
+                    let frame = native.window.render(tree)?
+                    let native_frame = bloodui.compile_frame(frame.batches, native.window.scale_factor())
+                    let _ = native.present(native_frame)
+                } catch { _ => () }
+                if closing { break }
+            }
+        }
+        std.sync.Shared.release_mutex<Vec<tdrive_ui.live.Command>>(move commands)
+        std.sync.Shared.release_mutex<Vec<tdrive_ui.live.Event>>(move events)
+        app.close()
+        0u8
+    }}}
 }
-

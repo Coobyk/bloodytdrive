@@ -4,7 +4,7 @@ Package {
     entry: "tdrive_android.android_main"
     deps: [
         Dep { name: "core", source: .Path { path: "../core" } }
-        Dep { name: "tdrive_ui", source: .Path { path: "../tdrive_ui" }, allow_ffi: true }
+        Dep { name: "tdrive_ui", source: .Path { path: "../tdrive_ui" }, allow_ffi: true, caps: [.Fs] }
         Dep { name: "tg_live", source: .Path { path: "../tg_live" } }
         Dep { name: "tg_client", source: .Path { path: "../tg_client" } }
         Dep { name: "sync", source: .Path { path: "../sync" } }
