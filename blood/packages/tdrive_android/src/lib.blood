@@ -168,7 +168,7 @@ priv fn app_draw(s: AppHandle, mut v: ui.View<tdrive_ui.state.Msg>) {
                 st.safe_top = s.inset_top
                 st.safe_right = s.inset_right
                 st.safe_bottom = s.inset_bottom
-                let _ = st.clone()
+                tdrive_ui.view.draw(st.clone(), mut v)
             })
             state_release(move shared)
         },

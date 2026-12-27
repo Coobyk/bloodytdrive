@@ -1235,14 +1235,6 @@ BLOOD_ANDROID_EXPORT uint64_t blood_ui_toggle_fullscreen(uint64_t host) {
     return 0uLL;
 }
 
-BLOOD_ANDROID_EXPORT uint64_t blood_ui_window_display(uint64_t host, DisplayMetrics *out_ptr, uint64_t out_len) {
-    (void)host;
-    if (out_ptr != NULL && out_len >= sizeof(DisplayMetrics)) {
-        memset(out_ptr, 0, sizeof(DisplayMetrics));
-    }
-    return 0uLL;
-}
-
 BLOOD_ANDROID_EXPORT uint64_t blood_ui_present_frame(
     uint64_t host,
     const QuadInst *quads_ptr,

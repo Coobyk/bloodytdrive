@@ -81,8 +81,8 @@ pub fn whoami(mut c: Client, now_ns: u64) -> Option<tdrive.core.User> needs { st
     .Some(tdrive.core.User {
         id: user.id
         display_name: display
-        username: user.username.clone()
-        phone: user.phone.clone()
+        username: user.username
+        phone: user.phone
     })
 }
 

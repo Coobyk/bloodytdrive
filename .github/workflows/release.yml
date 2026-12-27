@@ -40,9 +40,9 @@ jobs:
 
       - name: Pin the Blood toolchain
         run: |
-          blood toolchain install 0.0.24
-          echo "$HOME/.blood/toolchains/v0.0.24" >> "$GITHUB_PATH"
-          "$HOME/.blood/toolchains/v0.0.24/blood" --version
+          blood toolchain install 0.0.20
+          echo "$HOME/.blood/toolchains/v0.0.20" >> "$GITHUB_PATH"
+          "$HOME/.blood/toolchains/v0.0.20/blood" --version
 
       - name: Configure the Blood C compiler wrapper
         run: |
@@ -86,7 +86,6 @@ jobs:
           version="${GITHUB_REF_NAME:-dev}"
           blood build tdrive_cli.main -o "$GITHUB_WORKSPACE/dist/tdrive-$version-linux-amd64"
           blood build tdrive_ui.main -o "$GITHUB_WORKSPACE/dist/tdrive-ui-$version-linux-amd64"
-          cp packages/tdrive_ui/assets/Geist-Regular.ttf packages/tdrive_ui/assets/Geist-Bold.ttf "$GITHUB_WORKSPACE/dist/"
 
       - name: Generate checksums
         run: |
@@ -119,8 +118,8 @@ jobs:
       - name: Pin the Blood toolchain
         shell: pwsh
         run: |
-          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.24'
-          pwsh -File install.ps1 -Version 0.0.24 -InstallRoot $installRoot -NoPathUpdate
+          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.21'
+          pwsh -File install.ps1 -Version 0.0.21 -InstallRoot $installRoot -NoPathUpdate
           $tc = Join-Path $installRoot 'bin'
           $tc | Out-File -Append -FilePath $env:GITHUB_PATH
           & (Join-Path $tc 'blood.exe') --version
@@ -129,7 +128,7 @@ jobs:
         working-directory: blood
         shell: pwsh
         run: |
-          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.24\bin;$env:PATH"
+          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.21\bin;$env:PATH"
           blood pkg update
           blood pkg fetch
           blood check --all-errors
@@ -137,7 +136,6 @@ jobs:
           blood build tdrive_cli.main --target windows-x64 -o ../dist/tdrive-windows-amd64.exe
           blood build tdrive_ui.main --target windows-x64 -o ../dist/tdrive-ui-windows-amd64.exe
           python scripts/windows_gui_subsystem.py ../dist/tdrive-ui-windows-amd64.exe
-          Copy-Item packages/tdrive_ui/assets/Geist-Regular.ttf, packages/tdrive_ui/assets/Geist-Bold.ttf ../dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -178,9 +176,9 @@ jobs:
 
       - name: Pin the Blood toolchain
         run: |
-          blood toolchain install 0.0.24
-          echo "$HOME/.blood/toolchains/v0.0.24" >> "$GITHUB_PATH"
-          "$HOME/.blood/toolchains/v0.0.24/blood" --version
+          blood toolchain install 0.0.20
+          echo "$HOME/.blood/toolchains/v0.0.20" >> "$GITHUB_PATH"
+          "$HOME/.blood/toolchains/v0.0.20/blood" --version
 
       - name: Configure the Blood C compiler wrapper
         run: |
