@@ -153,7 +153,7 @@ priv fn topbar(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette) -> bloodui.
             .cursor_pointer().child(text_c(">", 14.0, p.text)))
         .child(text_c(tdrive_ui.state.active_drive_title(s), 16.0, p.text))
         .child(bloodui.div().flex().flex_row().flex_1())
-        .child(field_box("field-search", "Search files...", s.search.clone(), p, String.new(), false))
+        .child(field_box("field-search", "Search files...", s.search.clone(), p, "", false))
         .child(button_id("top-activity", "Activity", p.surface1, p.text_soft))
         .child(button_id("top-refresh", "Refresh", p.surface1, p.text_soft))
         .child(button_id("top-new-folder", "+ Folder", p.surface1, p.text_soft))
@@ -297,8 +297,8 @@ priv fn overlay(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette) -> bloodui
         .child(bloodui.div().flex().flex_col().w(.Px(360.0)).gap(10.0).p(18.0).rounded(10.0)
             .bg(p.panel).border_1().border_color(p.border)
             .child(text_c(heading, 16.0, p.text))
-            .child(if s.modal is .NewFolder { field_box("field-modal", "Folder name", s.new_folder_name.clone(), p, String.new(), false) }
-                else if s.modal is .Rename { field_box("field-modal", "New name", s.rename_name.clone(), p, String.new(), false) }
+            .child(if s.modal is .NewFolder { field_box("field-modal", "Folder name", s.new_folder_name.clone(), p, "", false) }
+                else if s.modal is .Rename { field_box("field-modal", "New name", s.rename_name.clone(), p, "", false) }
                 else { bloodui.div().child(text_c("${tdrive_ui.state.preview_name(s)}", 13.0, p.muted)) })
             .child(bloodui.div().flex().flex_row().gap(8.0).justify_end()
                 .child(button_id("modal-cancel", "Cancel", p.surface2, p.text_soft))
