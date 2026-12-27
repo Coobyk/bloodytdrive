@@ -242,8 +242,10 @@ priv fn load_geist(mut window: bloodui.Window, home: str) -> bool needs { std.sy
     let dirs: Vec<str> = ["", "${home}/", "assets/"]
     for dir in dirs {
         let ok = try {
-            let _ = window.ui.text_system.load_font_file("Geist", .Normal, .Normal, "${dir}Geist-Regular.ttf")?
-            let _ = window.ui.text_system.load_font_file("Geist", .Bold, .Normal, "${dir}Geist-Bold.ttf")?
+            let ts = bloodui.TextSystem.new()
+            let _ = ts.load_font_file("Geist", .Normal, .Normal, "${dir}Geist-Regular.ttf")?
+            let _ = ts.load_font_file("Geist", .Bold, .Normal, "${dir}Geist-Bold.ttf")?
+            window.set_text_system(move ts)
             true
         } catch {
             _ => false,
