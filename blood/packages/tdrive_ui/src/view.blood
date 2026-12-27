@@ -29,25 +29,44 @@ priv fn button_id(id: str, label: str, bg: bloodui.Rgba, fg: bloodui.Rgba) -> bl
         .child(text_c(label, 13.0, fg))
 }
 
-priv fn field_box(id: str, label: str, value: str, p: tdrive_ui.theme.Palette, focus: str, blink: bool) -> bloodui.Div {
-    let shown = if value.is_empty() { label.clone() } else { value.clone() }
-    let color = if value.is_empty() { p.muted } else { p.text }
+priv fn field_box(id: str, label: str, value: str, p: tdrive_ui.theme.Palette, focus: str, caret: u64, anchor: u64, blink: bool) -> bloodui.Div {
     let focused = focus == id
+    let len = value.len()
     let border = if focused { p.accent } else { p.border }
-    let box_div = bloodui.div().id(bloodui.ElementId.new(id.clone())).w_full().h(.Px(34.0)).flex().flex_row()
-        .items_center().gap(2.0).px(10.0).rounded(6.0).bg(p.surface1).border_1().border_color(border)
-        .cursor_text().child(text_c(shown, 14.0, color))
-    if focused && blink {
-        box_div.child(bloodui.div().w(.Px(2.0)).h(.Px(16.0)).bg(p.accent))
-    } else { box_div }
+    let base = bloodui.div().id(bloodui.ElementId.new(id.clone())).w_full().h(.Px(34.0)).flex().flex_row()
+        .items_center().px(10.0).rounded(6.0).bg(p.surface1).border_1().border_color(border)
+        .cursor_text()
+    if value.is_empty() {
+        let placeholder = base.child(text_c(label.clone(), 14.0, p.muted))
+        if focused && blink {
+            return placeholder.child(bloodui.div().w(.Px(2.0)).h(.Px(16.0)).bg(p.accent))
+        }
+        return placeholder
+    }
+    let c = if caret > len { len } else { caret }
+    let a = if anchor > len { len } else { anchor }
+    let lo = if a < c { a } else { c }
+    let hi = if a < c { c } else { a }
+    if lo < hi {
+        let d0 = if lo > 0u64 { base.child(text_c(value[0..lo], 14.0, p.text)) } else { base }
+        let d1 = d0.child(bloodui.div().bg(p.accent_dim).child(text_c(value[lo..hi], 14.0, p.text)))
+        let d2 = if hi < len { d1.child(text_c(value[hi..len], 14.0, p.text)) } else { d1 }
+        if focused && blink {
+            return d2.child(bloodui.div().w(.Px(2.0)).h(.Px(16.0)).bg(p.accent))
+        }
+        return d2
+    }
+    let d0 = if c > 0u64 { base.child(text_c(value[0..c], 14.0, p.text)) } else { base }
+    let d1 = if focused && blink { d0.child(bloodui.div().w(.Px(2.0)).h(.Px(16.0)).bg(p.accent)) } else { d0 }
+    if c < len { d1.child(text_c(value[c..len], 14.0, p.text)) } else { d1 }
 }
 
-pub fn view(s: tdrive_ui.state.State, width: f32, focus: str, blink: bool) -> bloodui.Div {
+pub fn view(s: tdrive_ui.state.State, width: f32, focus: str, caret: u64, anchor: u64, blink: bool) -> bloodui.Div {
     let p = tdrive_ui.theme.palette(s.theme)
     let screen = tdrive_ui.state.screen(s)
     let body: bloodui.Div = match screen {
-        .Startup | .SignIn => auth_view(s, p, focus.clone(), blink),
-        .VaultUnlock => vault_view(s, p, focus.clone(), blink),
+        .Startup | .SignIn => auth_view(s, p, focus.clone(), caret, anchor, blink),
+        .VaultUnlock => vault_view(s, p, focus.clone(), caret, anchor, blink),
         .Main => if width < 720.0 { mobile_view(s, p) } else { main_view(s, p) },
     }
     bloodui.div().flex().flex_col().size_full().bg(p.canvas).text_color(p.text)
@@ -56,22 +75,22 @@ pub fn view(s: tdrive_ui.state.State, width: f32, focus: str, blink: bool) -> bl
         .child(toast_bar(s, p))
 }
 
-priv fn auth_view(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, focus: str, blink: bool) -> bloodui.Div {
+priv fn auth_view(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, focus: str, caret: u64, anchor: u64, blink: bool) -> bloodui.Div {
     let card = bloodui.div().flex().flex_col().w(.Px(420.0)).gap(10.0).p(24.0).rounded(12.0)
         .bg(p.panel).border_1().border_color(p.border_soft)
         .child(text_c("Connect Telegram", 20.0, p.text))
         .child(text_c("Sign in with your Telegram account.", 13.0, p.muted))
     let step: bloodui.Div = if s.auth is .WaitingPassword {
         bloodui.div().flex().flex_col().gap(8.0)
-            .child(field_box("field-password", "Two-step password", s.auth_password.clone(), p, focus.clone(), blink))
+            .child(field_box("field-password", "Two-step password", s.auth_password.clone(), p, focus.clone(), caret, anchor, blink))
             .child(button_id("auth-password-submit", "Sign in", p.accent, p.on_accent))
     } else if s.auth is .Unconfigured || s.auth is .Failed {
         bloodui.div().flex().flex_col().gap(8.0)
-            .child(field_box("field-phone", "Phone number", s.auth_phone.clone(), p, focus.clone(), blink))
+            .child(field_box("field-phone", "Phone number", s.auth_phone.clone(), p, focus.clone(), caret, anchor, blink))
             .child(button_id("auth-send-code", "Send code", p.accent, p.on_accent))
     } else {
         bloodui.div().flex().flex_col().gap(8.0)
-            .child(field_box("field-code", "Login code", s.auth_code.clone(), p, focus.clone(), blink))
+            .child(field_box("field-code", "Login code", s.auth_code.clone(), p, focus.clone(), caret, anchor, blink))
             .child(button_id("auth-verify", "Verify code", p.accent, p.on_accent))
     }
     let body = card.child(step)
@@ -92,12 +111,12 @@ priv fn auth_view(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, focus: s
         .child(with_logs)
 }
 
-priv fn vault_view(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, focus: str, blink: bool) -> bloodui.Div {
+priv fn vault_view(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, focus: str, caret: u64, anchor: u64, blink: bool) -> bloodui.Div {
     let card = bloodui.div().flex().flex_col().w(.Px(420.0)).gap(10.0).p(24.0).rounded(12.0)
         .bg(p.panel).border_1().border_color(p.border_soft)
         .child(text_c("Unlock vault", 20.0, p.text))
         .child(text_c("Enter the vault password to decrypt your personal drive.", 13.0, p.muted))
-        .child(field_box("field-vault", "Vault password", s.vault_password.clone(), p, focus.clone(), blink))
+        .child(field_box("field-vault", "Vault password", s.vault_password.clone(), p, focus.clone(), caret, anchor, blink))
         .child(button_id("vault-unlock", "Unlock", p.accent, p.on_accent))
     let card2 = if !s.vault_error.is_empty() {
         card.child(text_c(s.vault_error.clone(), 12.0, p.danger))
@@ -153,7 +172,7 @@ priv fn topbar(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette) -> bloodui.
             .cursor_pointer().child(text_c(">", 14.0, p.text)))
         .child(text_c(tdrive_ui.state.active_drive_title(s), 16.0, p.text))
         .child(bloodui.div().flex().flex_row().flex_1())
-        .child(field_box("field-search", "Search files...", s.search.clone(), p, "", false))
+        .child(field_box("field-search", "Search files...", s.search.clone(), p, "", 0u64, 0u64, false))
         .child(button_id("top-activity", "Activity", p.surface1, p.text_soft))
         .child(button_id("top-refresh", "Refresh", p.surface1, p.text_soft))
         .child(button_id("top-new-folder", "+ Folder", p.surface1, p.text_soft))
@@ -297,8 +316,8 @@ priv fn overlay(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette) -> bloodui
         .child(bloodui.div().flex().flex_col().w(.Px(360.0)).gap(10.0).p(18.0).rounded(10.0)
             .bg(p.panel).border_1().border_color(p.border)
             .child(text_c(heading, 16.0, p.text))
-            .child(if s.modal is .NewFolder { field_box("field-modal", "Folder name", s.new_folder_name.clone(), p, "", false) }
-                else if s.modal is .Rename { field_box("field-modal", "New name", s.rename_name.clone(), p, "", false) }
+            .child(if s.modal is .NewFolder { field_box("field-modal", "Folder name", s.new_folder_name.clone(), p, "", 0u64, 0u64, false) }
+                else if s.modal is .Rename { field_box("field-modal", "New name", s.rename_name.clone(), p, "", 0u64, 0u64, false) }
                 else { bloodui.div().child(text_c("${tdrive_ui.state.preview_name(s)}", 13.0, p.muted)) })
             .child(bloodui.div().flex().flex_row().gap(8.0).justify_end()
                 .child(button_id("modal-cancel", "Cancel", p.surface2, p.text_soft))

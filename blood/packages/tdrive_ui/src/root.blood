@@ -5,6 +5,8 @@ namespace tdrive_ui
 pub struct UiGlobal {
     pub state: tdrive_ui.state.State
     pub focus: str = ""
+    pub caret: u64 = 0
+    pub anchor: u64 = 0
     pub pending: Vec<tdrive_ui.state.Msg> = []
 }
 
@@ -75,10 +77,24 @@ priv fn take_pending(mut app: bloodui.App) -> Vec<tdrive_ui.state.Msg> {
     }
 }
 
-priv fn set_focus(mut app: bloodui.App, focus: str) -> bool {
+priv fn set_focus(mut app: bloodui.App, focus: str, caret: u64, anchor: u64) -> bool {
     try {
         app.update_global<UiGlobal, bool>(|mut g, _app| {
             g.focus = focus.clone()
+            g.caret = caret
+            g.anchor = anchor
+            true
+        })?
+    } catch {
+        _ => false,
+    }
+}
+
+priv fn set_caret(mut app: bloodui.App, caret: u64, anchor: u64) -> bool {
+    try {
+        app.update_global<UiGlobal, bool>(|mut g, _app| {
+            g.caret = caret
+            g.anchor = anchor
             true
         })?
     } catch {
@@ -147,7 +163,10 @@ priv fn on_mouse(mut app: bloodui.App, ev: bloodui.MouseDispatch) -> bool {
         return push_msg(mut app, msg)
     }
     if name.starts_with("field-") {
-        return set_focus(mut app, name)
+        let .Some(s) = state_of(app) else { return false }
+        let value = field_value(s, name.clone())
+        let end = value.len()
+        return set_focus(mut app, name.clone(), end, end)
     }
     false
 }
@@ -205,15 +224,49 @@ priv fn on_key(mut app: bloodui.App, event: bloodui.KeyDownEvent, _: Option<bloo
     }
     if focus.is_empty() { return false }
     let current = field_value(s, focus.clone())
+    let len = current.len()
+    let caret = if g.caret > len { len } else { g.caret }
+    let anchor = if g.anchor > len { len } else { g.anchor }
+    let sel_lo = if anchor < caret { anchor } else { caret }
+    let sel_hi = if anchor < caret { caret } else { anchor }
+    let shift = event.keystroke.modifiers.shift
+    if key == "left" {
+        let next = if sel_lo < sel_hi && !shift { sel_lo } else if caret > 0u64 { caret - 1u64 } else { 0u64 }
+        return set_caret(mut app, next, if shift { anchor } else { next })
+    }
+    if key == "right" {
+        let next = if sel_lo < sel_hi && !shift { sel_hi } else if caret < len { caret + 1u64 } else { len }
+        return set_caret(mut app, next, if shift { anchor } else { next })
+    }
+    if key == "home" {
+        return set_caret(mut app, 0u64, if shift { anchor } else { 0u64 })
+    }
+    if key == "end" {
+        return set_caret(mut app, len, if shift { anchor } else { len })
+    }
     if key == "backspace" {
-        let shortened = if current.len() > 0u64 { current[0..current.len() - 1u64].clone() } else { current.clone() }
-        let .Some(m) = field_msg(focus, shortened) else { return false }
+        let lo = if sel_lo < sel_hi { sel_lo } else if caret > 0u64 { caret - 1u64 } else { 0u64 }
+        let hi = if sel_lo < sel_hi { sel_hi } else { caret }
+        if lo == hi { return false }
+        let next = "${current[0..lo]}${current[hi..len]}"
+        let .Some(m) = field_msg(focus, next) else { return false }
+        let _ = set_caret(mut app, lo, lo)
+        return push_msg(mut app, m)
+    }
+    if key == "delete" {
+        let hi = if sel_lo < sel_hi { sel_hi } else if caret < len { caret + 1u64 } else { len }
+        if sel_lo == hi { return false }
+        let next = "${current[0..sel_lo]}${current[hi..len]}"
+        let .Some(m) = field_msg(focus, next) else { return false }
+        let _ = set_caret(mut app, sel_lo, sel_lo)
         return push_msg(mut app, m)
     }
     let .Some(ch) = event.keystroke.key_char else { return false }
     if ch.len() == 0u64 { return false }
-    let next = "${current}${ch}"
+    let next = "${current[0..sel_lo]}${ch}${current[sel_hi..len]}"
     let .Some(m) = field_msg(focus, next) else { return false }
+    let pos = sel_lo + ch.len()
+    let _ = set_caret(mut app, pos, pos)
     push_msg(mut app, m)
 }
 
@@ -329,9 +382,17 @@ pub fn main() -> u8 needs { std.os.Libc } {
                     .Some(g) => g.focus.clone(),
                     .None => "",
                 }
+                let caret = match global_of(app) {
+                    .Some(g) => g.caret,
+                    .None => 0u64,
+                }
+                let anchor = match global_of(app) {
+                    .Some(g) => g.anchor,
+                    .None => 0u64,
+                }
                 let now_ns = std.time.wall_ns().to_u64()
                 let blink = (now_ns / 400_000_000u64) % 2u64 == 0u64
-                let tree = tdrive_ui.view.view(state, width, focus, blink)
+                let tree = tdrive_ui.view.view(state, width, focus, caret, anchor, blink)
                 try {
                     let frame = native.window.render(tree)?
                     let native_frame = bloodui.compile_frame(frame.batches, native.window.scale_factor())
