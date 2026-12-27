@@ -101,7 +101,25 @@ pub fn Client.rpc(mut c: Client, now_ns: u64, body: [u8]) -> Vec<u8> needs { std
             }
         }
     }
-    result
+    unpack_gzip(result)
+}
+
+/// Telegram wraps large RPC results in `gzip_packed#3072cfa1`; unwrap and inflate.
+priv fn unpack_gzip(body: Vec<u8>) -> Vec<u8> {
+    if body.len() < 4u64 { return body }
+    if body[0] != 0xa1u8 || body[1] != 0xcfu8 || body[2] != 0x72u8 || body[3] != 0x30u8 { return body }
+    let packed = try {
+        let r = tdrive.tg_protocol.TlReader.new(body.view_of())
+        let _ = r.read_u32()?
+        r.read_bytes()?
+    } catch {
+        _ => return body,
+    }
+    try {
+        std.compress.gzip.decompress(packed.view_of(), 4_000_000u64)?
+    } catch {
+        _ => body,
+    }
 }
 
 priv fn boxed_id_bytes(id: u32) -> [u8; 4] {

@@ -263,8 +263,10 @@ priv fn connect_and_auth(mut w: Worker, now: u64, events: std.sync.Shared<std.sy
             .Some(raw) => {
                 match tdrive.tg_live.decode_session(raw.view_of()) {
                     .Some(session) => {
-                        w.session = .Some(session)
                         w.authorized = tdrive.tg_live.session_authorized(raw.view_of())
+                        if w.authorized {
+                            w.session = .Some(session)
+                        }
                     }
                     .None => ()
                 }
