@@ -708,10 +708,14 @@ pub fn run(
             .Some(command) => {
                 match command {
                     .SendCode(phone) => {
+                        log_line(mut w, "sendCode requested")
+                        flush_logs(events, mut w)
                         let outcome = send_code_step(mut w, phone, now_ns())
                         push_event(events, login_event(outcome))
                     }
                     .SubmitCode(code) => {
+                        log_line(mut w, "submitCode requested")
+                        flush_logs(events, mut w)
                         let outcome = submit_code_step(mut w, code, now_ns())
                         let signed = outcome is .SignedIn
                         push_event(events, login_event(outcome))
@@ -720,6 +724,8 @@ pub fn run(
                         }
                     }
                     .SubmitPassword(password) => {
+                        log_line(mut w, "submitPassword requested")
+                        flush_logs(events, mut w)
                         let outcome = submit_password_step(mut w, password, now_ns())
                         let signed = outcome is .SignedIn
                         push_event(events, login_event(outcome))
