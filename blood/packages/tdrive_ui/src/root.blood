@@ -230,6 +230,10 @@ priv fn on_key(mut app: bloodui.App, event: bloodui.KeyDownEvent, _: Option<bloo
     let sel_lo = if anchor < caret { anchor } else { caret }
     let sel_hi = if anchor < caret { caret } else { anchor }
     let shift = event.keystroke.modifiers.shift
+    let ctrl = event.keystroke.modifiers.platform || event.keystroke.modifiers.control
+    if ctrl && key == "a" {
+        return set_caret(mut app, len, 0u64)
+    }
     if key == "left" {
         let next = if sel_lo < sel_hi && !shift { sel_lo } else if caret > 0u64 { caret - 1u64 } else { 0u64 }
         return set_caret(mut app, next, if shift { anchor } else { next })
