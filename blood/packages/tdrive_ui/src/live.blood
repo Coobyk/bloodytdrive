@@ -717,9 +717,9 @@ pub fn run(
                         let first = send_code_step(mut w, phone.clone(), now_ns(), events)
                         let outcome = match first {
                             .Failed(m) => if m.contains("RPC response missing") {
-                                log_line(mut w, "retrying sendCode after dropped connection")
+                                log_line(mut w, "retrying sendCode with a fresh session")
                                 flush_logs(events, mut w)
-                                w.client = .None
+                                sign_out_step(mut w)
                                 send_code_step(mut w, phone.clone(), now_ns(), events)
                             } else { LoginOutcome.Failed(m) },
                             other => other,
