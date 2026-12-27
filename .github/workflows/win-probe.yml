@@ -1,0 +1,36 @@
+name: Windows connect probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Blood
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.ps1 -OutFile install.ps1
+          pwsh -File install.ps1 -Version latest -NoPathUpdate
+
+      - name: Pin the Blood toolchain
+        shell: pwsh
+        run: |
+          $installRoot = Join-Path $env:LOCALAPPDATA 'Blood\toolchains\v0.0.21'
+          pwsh -File install.ps1 -Version 0.0.21 -InstallRoot $installRoot -NoPathUpdate
+
+      - name: Build and run the Windows probe
+        working-directory: blood
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:LOCALAPPDATA\Blood\toolchains\v0.0.21\bin;$env:PATH"
+          blood pkg update
+          blood pkg fetch
+          blood build zz_probe.main --target windows-x64 -o ../probe.exe
+          ../probe.exe

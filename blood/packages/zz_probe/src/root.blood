@@ -1,0 +1,66 @@
+namespace zz_probe
+
+const DC1_IP: u32 = 149u32 * 16_777_216u32 + 154u32 * 65_536u32 + 175u32 * 256u32 + 52u32
+
+priv fn log(line: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(line)
+}
+
+pub fn main() -> u8 needs { std.os.Libc } {
+    provide { std.sys.Host } {
+        let addr = std.sys.SocketAddr.V4 { ip: std.sys.Ipv4Addr.from_bits(DC1_IP), port: 443u16 }
+        log("step 1: socket_of")
+        let raw = try {
+            std.os.socket_of(std.os.SOCK_STREAM)?
+        } catch {
+            std.os.Errno { code } => {
+                log("socket_of failed errno ${code}")
+                return 1u8
+            },
+        }
+        log("socket ok, raw=${raw}")
+        let fd = std.os.from_raw(raw)
+        log("step 2: connect_fd")
+        let connected = try {
+            std.os.connect_fd(fd, addr)?
+            true
+        } catch {
+            std.os.Errno { code } => {
+                log("connect_fd failed errno ${code}")
+                false
+            },
+        }
+        if connected {
+            log("connect_fd ok")
+            log("step 3: stream_options")
+            try {
+                std.os.stream_options(fd)?
+                log("stream_options ok")
+            } catch {
+                std.os.Errno { code } => log("stream_options failed errno ${code}"),
+            }
+            log("step 4: write 0xef marker")
+            let marker: [u8; 1] = [0xef]
+            try {
+                std.os.write_all(fd, marker)?
+                log("marker written")
+            } catch {
+                std.os.Errno { code } => log("write marker failed errno ${code}"),
+            }
+        }
+        std.os.close_quiet(move fd)
+
+        log("step 5: tcp_connect_addr (no timeout)")
+        let conn = try {
+            tdrive.tg_live.connect(DC1_IP, 443u16, 1i32)?
+        } catch {
+            std.os.Errno { code } => {
+                log("tcp_connect_addr failed errno ${code}")
+                return 1u8
+            },
+        }
+        log("connect_plain ok")
+        conn.close()
+        0u8
+    }
+}

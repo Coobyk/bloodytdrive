@@ -1,0 +1,11 @@
+Package {
+    name: "zz_probe"
+    version: "0.1.0"
+    entry: "zz_probe.main"
+    deps: [
+        Dep { name: "core", source: .Path { path: "../core" } }
+        Dep { name: "tg_live", source: .Path { path: "../tg_live" } }
+        Dep { name: "tg_protocol", source: .Path { path: "../tg_protocol" } }
+    ]
+    ffi: Ffi {}
+}
