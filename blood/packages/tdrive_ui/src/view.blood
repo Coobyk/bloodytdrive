@@ -305,6 +305,7 @@ fn auth_screen(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, th: ui.toke
                     font: .None
                     style: input
                 }, { move value => tdrive_ui.state.Msg.AuthPasswordChanged(move value) })
+                v.on_key(.Enter, ui.Mods {}, tdrive_ui.state.Msg.AuthPasswordSubmit)
                 v.row("auth-password-row", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
                     v.button_styled("auth-password-submit", "Sign in", accent, tdrive_ui.state.Msg.AuthPasswordSubmit)
                 }
@@ -315,6 +316,7 @@ fn auth_screen(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, th: ui.toke
                     font: .None
                     style: input
                 }, { move value => tdrive_ui.state.Msg.PhoneChanged(move value) })
+                v.on_key(.Enter, ui.Mods {}, tdrive_ui.state.Msg.SignIn)
                 v.row("auth-start-row", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
                     v.button_styled("auth-send-code", "Send code", accent, tdrive_ui.state.Msg.SignIn)
                 }
@@ -325,6 +327,7 @@ fn auth_screen(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, th: ui.toke
                     font: .None
                     style: input
                 }, { move value => tdrive_ui.state.Msg.CodeChanged(move value) })
+                v.on_key(.Enter, ui.Mods {}, tdrive_ui.state.Msg.AuthVerifyCode)
                 v.row("auth-verify-row", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
                     v.button_styled("auth-verify", "Verify code", accent, tdrive_ui.state.Msg.AuthVerifyCode)
                 }
@@ -400,6 +403,7 @@ fn vault_screen(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, th: ui.tok
                 font: .None
                 style: input
             }, { move value => tdrive_ui.state.Msg.VaultPasswordChanged(move value) })
+            v.on_key(.Enter, ui.Mods {}, tdrive_ui.state.Msg.VaultUnlock)
             if !s.vault_error.is_empty() {
                 v.label_styled(s.vault_error.clone(), muted)
             }

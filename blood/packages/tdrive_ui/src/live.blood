@@ -454,6 +454,8 @@ priv fn submit_password_step(mut w: Worker, password: str, now: u64) -> LoginOut
             return .Failed(rpc_text(err))
         }
     }
+    let head_hex = if password_reply.len >= 4 { tdrive.core.hex_encode(password_reply.view_of()[0..4]) } else { "" }
+    log_line(mut w, "account.getPassword reply len=${password_reply.len} head=${head_hex}")
     let info = match tdrive.tg_live.parse_password_info(password_reply.view_of()) {
         .Some(i) => i,
         .None => {
