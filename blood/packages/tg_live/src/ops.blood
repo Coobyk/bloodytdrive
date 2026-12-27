@@ -43,7 +43,7 @@ fn to_history_message(message: RawMessage) -> tdrive.tg_client.HistoryMessage {
 }
 
 /// Fetch the account's dialogs and return the broadcast/group channels.
-pub fn list_channels(mut c: Client, now_ns: u64) -> Vec<tdrive.tg_client.ChannelInfo> needs { std.os.Libc } {
+pub fn list_channels(mut c: Client, now_ns: u64) -> Vec<tdrive.tg_client.ChannelInfo> needs { std.os.Libc , std.sys.Net } {
     let body = try { c.rpc(now_ns, build_get_dialogs(100i32))? } catch {
         _ => return [],
     }
@@ -61,7 +61,7 @@ pub fn list_channels(mut c: Client, now_ns: u64) -> Vec<tdrive.tg_client.Channel
 }
 
 /// Resolve the authenticated account.
-pub fn whoami(mut c: Client, now_ns: u64) -> Option<tdrive.core.User> needs { std.os.Libc } {
+pub fn whoami(mut c: Client, now_ns: u64) -> Option<tdrive.core.User> needs { std.os.Libc , std.sys.Net } {
     let body = try { c.rpc(now_ns, build_get_self())? } catch {
         _ => return .None,
     }
@@ -94,7 +94,7 @@ pub fn get_history(
     min_id: i64,
     offset_id: i64,
     limit: u32,
-) -> tdrive.tg_client.HistoryPage needs { std.os.Libc } {
+) -> tdrive.tg_client.HistoryPage needs { std.os.Libc , std.sys.Net } {
     let body = try {
         c.rpc(now_ns, build_history(peer.channel_id, peer.access_hash, min_id, offset_id, limit))?
     } catch {
@@ -132,7 +132,7 @@ pub fn get_channel_difference(
     peer: tdrive.tg_client.Peer,
     pts: i64,
     limit: u32,
-) -> tdrive.tg_client.DifferencePage needs { std.os.Libc } {
+) -> tdrive.tg_client.DifferencePage needs { std.os.Libc , std.sys.Net } {
     let body = try {
         c.rpc(now_ns, build_channel_difference(peer.channel_id, peer.access_hash, pts, limit))?
     } catch {
@@ -168,7 +168,7 @@ pub fn upload_part(
     part: i32,
     total_parts: i32,
     bytes: [u8],
-) -> bool needs { std.os.Libc } {
+) -> bool needs { std.os.Libc , std.sys.Net } {
     let body = try { build_save_file_part(file_id, part, total_parts, bytes)? } catch {
         _ => return false,
     }
@@ -194,7 +194,7 @@ pub fn send_media(
     caption: str,
     random_id: i64,
     big: bool,
-) -> Option<i64> needs { std.os.Libc } {
+) -> Option<i64> needs { std.os.Libc , std.sys.Net } {
     let body = try {
         build_send_media(peer.channel_id, peer.access_hash, file_id, parts, name, mime_type, caption, random_id, big)?
     } catch {
@@ -213,7 +213,7 @@ pub fn download_part(
     document: tdrive.tg_client.DocumentRef,
     offset: u64,
     want: u64,
-) -> Option<tdrive.tg_client.DownloadChunk> needs { std.os.Libc } {
+) -> Option<tdrive.tg_client.DownloadChunk> needs { std.os.Libc , std.sys.Net } {
     let limit = if want > 1_048_576u64 { 1_048_576u64 } else { want }
     if limit == 0u64 {
         return .None
@@ -247,7 +247,7 @@ pub fn delete_messages(
     now_ns: u64,
     peer: tdrive.tg_client.Peer,
     msg_ids: [i64],
-) -> Vec<i64> needs { std.os.Libc } {
+) -> Vec<i64> needs { std.os.Libc , std.sys.Net } {
     let _ = peer
     if msg_ids.len() == 0 {
         return []

@@ -106,7 +106,7 @@ pub fn exchange_auth_key_with_entropy(
     now_ns: u64,
     dc: i32,
     entropy: ExchangeEntropy,
-) -> (Connection, AuthSession) needs { std.os.Libc } fails { tdrive.core.Error, std.DivByZero } {
+) -> (Connection, AuthSession) needs { std.os.Libc, std.sys.Net } fails { tdrive.core.Error, std.DivByZero } {
     let nonce = entropy.nonce
     let id1 = now_message_id(now_ns)
     let req1 = tdrive.tg_protocol.build_req_pq_multi(nonce)
@@ -289,7 +289,7 @@ pub fn exchange_auth_key(
     move conn: Connection,
     now_ns: u64,
     dc: i32,
-) -> (Connection, AuthSession) needs { std.os.Libc, std.sys.Random } fails { tdrive.core.Error, std.DivByZero } {
+) -> (Connection, AuthSession) needs { std.os.Libc, std.sys.Random, std.sys.Net } fails { tdrive.core.Error, std.DivByZero } {
     let entropy = ExchangeEntropy {
         nonce: to16(rand_bytes(16)?)
         new_nonce: to32(rand_bytes(32)?)

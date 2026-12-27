@@ -182,7 +182,7 @@ priv fn fill_entropy() -> tdrive.tg_live.ExchangeEntropy needs { std.os.Libc } {
     to_entropy(seed)
 }
 
-priv fn connect_and_auth(mut w: Worker, now_ns: u64) -> bool needs { std.os.Libc } {
+priv fn connect_and_auth(mut w: Worker, now_ns: u64) -> bool needs { std.os.Libc, std.sys.Net } {
     match w.client {
         .Some(client) => {
             if client.is_connected() {
@@ -231,7 +231,7 @@ priv fn connect_and_auth(mut w: Worker, now_ns: u64) -> bool needs { std.os.Libc
     true
 }
 
-priv fn send_code_step(mut w: Worker, phone: str, started_ns: u64) -> LoginStep needs { std.os.Libc, HostLog } {
+priv fn send_code_step(mut w: Worker, phone: str, started_ns: u64) -> LoginStep needs { std.os.Libc, HostLog , std.sys.Net } {
     w.phone = phone.clone()
     if !connect_and_auth(mut w, started_ns) {
         return .Failed("Could not reach Telegram")
@@ -277,7 +277,7 @@ priv fn send_code_step(mut w: Worker, phone: str, started_ns: u64) -> LoginStep 
     }
 }
 
-priv fn submit_code_step(mut w: Worker, code: str, now_ns: u64) -> LoginStep needs { std.os.Libc, HostLog } {
+priv fn submit_code_step(mut w: Worker, code: str, now_ns: u64) -> LoginStep needs { std.os.Libc, HostLog , std.sys.Net } {
     if w.phone_code_hash.is_empty() {
         return .Failed("Request a login code first")
     }
@@ -313,7 +313,7 @@ priv fn submit_code_step(mut w: Worker, code: str, now_ns: u64) -> LoginStep nee
     }
 }
 
-priv fn submit_password_step(mut w: Worker, password: str, now_ns: u64) -> LoginStep needs { std.os.Libc } {
+priv fn submit_password_step(mut w: Worker, password: str, now_ns: u64) -> LoginStep needs { std.os.Libc , std.sys.Net } {
     if !connect_and_auth(mut w, now_ns) {
         return .Failed("Could not reach Telegram")
     }
@@ -405,7 +405,7 @@ priv fn password_or_error(w: Worker, err: tdrive.core.Error) -> LoginStep {
     .Failed(message)
 }
 
-priv fn whoami_client(mut w: Worker, now_ns: u64) -> Option<tdrive.core.User> needs { std.os.Libc } {
+priv fn whoami_client(mut w: Worker, now_ns: u64) -> Option<tdrive.core.User> needs { std.os.Libc , std.sys.Net } {
     let client = match w.client {
         .Some(c) => c,
         .None => return .None,
@@ -421,11 +421,13 @@ priv fn refresh_password_hint(handle: u64) needs { std.os.Libc } {
 
 /// Worker loop: pull one auth command at a time and apply its result.
 @export("blood_android_worker")
-pub fn android_worker(handle: u64) needs { std.os.Libc, std.sys.SleepSys, HostMedia, HostLog, HostMail } {
-    worker_loop(handle)
+pub fn android_worker(handle: u64) {
+    provide { std.os.Libc, std.sys.SleepSys, HostMedia, HostLog, HostMail, std.sys.Net.Live } {
+        worker_loop(handle)
+    }
 }
 
-priv fn worker_loop(handle: u64) needs { std.os.Libc, std.sys.SleepSys, HostMedia, HostLog, HostMail } {
+priv fn worker_loop(handle: u64) needs { std.os.Libc, std.sys.SleepSys, HostMedia, HostLog, HostMail , std.sys.Net } {
     let w = Worker {}
     let running = true
     while running {
@@ -466,7 +468,7 @@ priv fn worker_loop(handle: u64) needs { std.os.Libc, std.sys.SleepSys, HostMedi
     }
 }
 
-priv fn restore_step(mut w: Worker) -> LoginStep needs { std.os.Libc, HostLog } {
+priv fn restore_step(mut w: Worker) -> LoginStep needs { std.os.Libc, HostLog , std.sys.Net } {
     let path = session_path(w.files_dir)
     match load_session_raw(path) {
         .Some(raw) => {
@@ -545,7 +547,7 @@ fn drive_from_channel(channel: tdrive.tg_client.ChannelInfo) -> tdrive.core.Driv
 
 /// After a successful login, list channels, pick the personal drive and run
 /// one sync pass so the browser renders real remote data.
-pub fn sync_after_login(handle: u64, mut w: Worker) needs { std.os.Libc, HostLog, HostMail } {
+pub fn sync_after_login(handle: u64, mut w: Worker) needs { std.os.Libc, HostLog, HostMail , std.sys.Net } {
     let client = match w.client {
         .Some(c) => c,
         .None => return,
@@ -654,7 +656,7 @@ fn refresh_listing(handle: u64, drive_id: i64, projector: tdrive.projection.Proj
 }
 
 /// Periodic live refresh: fetch channel differences and re-project.
-fn refresh_sync(handle: u64, mut w: Worker) needs { std.os.Libc, HostLog, HostMail } {
+fn refresh_sync(handle: u64, mut w: Worker) needs { std.os.Libc, HostLog, HostMail , std.sys.Net } {
     if !w.synced {
         return
     }

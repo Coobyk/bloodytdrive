@@ -155,7 +155,7 @@ fn write_text_file(path: str, text: str) needs { std.os.Libc } {
 
 /// Run one photo-backup pass: scan MediaStore, enqueue new media, upload the
 /// queued items within the policy budget and persist the ledger.
-pub fn backup_pass(handle: u64, mut w: Worker) needs { std.os.Libc, HostMedia, HostLog, HostMail } {
+pub fn backup_pass(handle: u64, mut w: Worker) needs { std.os.Libc, HostMedia, HostLog, HostMail , std.sys.Net } {
     if !w.synced {
         return
     }

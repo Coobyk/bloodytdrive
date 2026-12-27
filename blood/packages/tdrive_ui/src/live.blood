@@ -247,7 +247,7 @@ priv fn fill_entropy() -> tdrive.tg_live.ExchangeEntropy needs { std.sys.Random 
     to_entropy(seed)
 }
 
-priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, std.sys.Random } {
+priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, std.sys.Random, std.sys.Net } {
     w.last_error = ""
     match w.client {
         .Some(client) => {
@@ -335,7 +335,7 @@ priv fn password_or_error(err: tdrive.core.Error) -> LoginOutcome {
     .Failed(message)
 }
 
-priv fn whoami_client(mut w: Worker, now: u64) -> Option<tdrive.core.User> needs { std.os.Libc } {
+priv fn whoami_client(mut w: Worker, now: u64) -> Option<tdrive.core.User> needs { std.os.Libc , std.sys.Net } {
     let client = match w.client {
         .Some(c) => c,
         .None => return .None,
@@ -345,7 +345,7 @@ priv fn whoami_client(mut w: Worker, now: u64) -> Option<tdrive.core.User> needs
     user
 }
 
-priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Clock, std.sys.Random } {
+priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Clock, std.sys.Random , std.sys.Net } {
     w.phone = phone.clone()
     if !connect_and_auth(mut w, started) {
         return .Failed(if w.last_error.is_empty() { "Could not reach Telegram" } else { w.last_error.clone() })
@@ -398,7 +398,7 @@ priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome 
     }
 }
 
-priv fn submit_code_step(mut w: Worker, code: str, now: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Random } {
+priv fn submit_code_step(mut w: Worker, code: str, now: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Random , std.sys.Net } {
     if w.phone_code_hash.is_empty() {
         return .Failed("Request a login code first")
     }
@@ -434,7 +434,7 @@ priv fn submit_code_step(mut w: Worker, code: str, now: u64) -> LoginOutcome nee
     }
 }
 
-priv fn submit_password_step(mut w: Worker, password: str, now: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Random } {
+priv fn submit_password_step(mut w: Worker, password: str, now: u64) -> LoginOutcome needs { std.os.Libc, std.sys.Random , std.sys.Net } {
     if !connect_and_auth(mut w, now) {
         return .Failed(if w.last_error.is_empty() { "Could not reach Telegram" } else { w.last_error.clone() })
     }
@@ -594,7 +594,7 @@ priv fn list_into(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: Wo
 
 /// List channels, pick the personal drive, run one sync pass and publish the
 /// drives plus the root listing.
-priv fn sync_drive(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: Worker) needs { std.os.Libc, std.sys.Clock } {
+priv fn sync_drive(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: Worker) needs { std.os.Libc, std.sys.Clock , std.sys.Net } {
     let client = match w.client {
         .Some(c) => c
         .None => return,
@@ -643,7 +643,7 @@ priv fn sync_drive(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: W
     list_into(events, mut w, chosen.id, "")
 }
 
-priv fn restore_step(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: Worker) needs { std.os.Libc, std.sys.Clock, std.sys.Random } {
+priv fn restore_step(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: Worker) needs { std.os.Libc, std.sys.Clock, std.sys.Random , std.sys.Net } {
     let path = session_path(w.files_dir)
     match load_session_raw(path) {
         .Some(raw) => {
@@ -693,7 +693,7 @@ pub fn run(
     move commands: std.sync.Shared<std.sync.Mutex<Vec<Command>>>,
     move events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>,
     files_dir: str,
-) needs { std.os.Libc, std.tasks.Tasks, std.sys.Clock, std.sys.Fs, std.sys.Random } {
+) needs { std.os.Libc, std.tasks.Tasks, std.sys.Clock, std.sys.Fs, std.sys.Random , std.sys.Net } {
     let w = Worker { files_dir: files_dir.clone() }
     log_line(mut w, "worker started; data dir: ${files_dir}")
     restore_step(events, mut w)

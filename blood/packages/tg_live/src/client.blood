@@ -45,7 +45,7 @@ pub fn Client.is_connected(c: Client) -> bool {
 }
 
 /// Send one encrypted RPC request and return the result body (or fail with the RPC error).
-pub fn Client.rpc(mut c: Client, now_ns: u64, body: [u8]) -> Vec<u8> needs { std.os.Libc } fails { tdrive.core.Error, std.DivByZero } {
+pub fn Client.rpc(mut c: Client, now_ns: u64, body: [u8]) -> Vec<u8> needs { std.os.Libc, std.sys.Net } fails { tdrive.core.Error, std.DivByZero } {
     let msg_id = now_message_id(now_ns)
     let seq = c.seq_no
     c.seq_no += 2i32

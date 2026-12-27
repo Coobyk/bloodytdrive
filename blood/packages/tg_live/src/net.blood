@@ -99,32 +99,43 @@ pub fn obfuscated_header(init: [u8; 64], protocol_marker: u32, dc: i32) -> (Vec<
 }
 
 /// Connect to `ip:port` using the plain abridged MTProto transport.
-pub fn connect(ip: u32, port: u16, dc: i32) -> Connection needs { std.os.Libc } fails { std.os.Errno } {
+pub fn connect(ip: u32, port: u16, dc: i32) -> Connection needs { std.os.Libc, std.sys.Net } fails { std.os.Errno } {
     let _ = dc
     connect_plain(ip, port)?
 }
 
 /// Open a plain (non-obfuscated) abridged connection to the Telegram data centre.
-pub fn connect_plain(ip: u32, port: u16) -> Connection needs { std.os.Libc } fails { std.os.Errno } {
+pub fn connect_plain(ip: u32, port: u16) -> Connection needs { std.os.Libc, std.sys.Net } fails { std.os.Errno } {
     let addr = std.sys.SocketAddr.V4 { ip: std.sys.Ipv4Addr.from_bits(ip), port: port }
     let fd = std.os.tcp_connect_addr(addr, Option.None)?
-    let raw_fd = std.os.into_raw(move fd)
-    let wfd = std.os.from_raw(raw_fd)
     let marker: [u8; 1] = [0xef]
     let err_code: i32 = 0
-    let ok = try {
-        std.os.write_all(wfd, marker)?
-        true
-    } catch {
-        std.os.Errno { code } => {
-            err_code = code
-            false
-        },
+    let ok = if std.os.target() is .Windows {
+        try {
+            std.sys.Net.send(fd, marker)?
+            true
+        } catch {
+            std.sys.IoError { kind, path: _ } => {
+                err_code = match kind { .Other { code } => code, _ => std.os.EIO }
+                false
+            },
+        }
+    } else {
+        try {
+            std.os.write_all(fd, marker)?
+            true
+        } catch {
+            std.os.Errno { code } => {
+                err_code = code
+                false
+            },
+        }
     }
-    let _ = std.os.into_raw(move wfd)
     if !ok {
+        std.os.close_quiet(move fd)
         fail std.os.Errno { code: err_code }
     }
+    let raw_fd = std.os.into_raw(move fd)
     let zero_key: [u8; 32] = [0; 32]
     let zero_iv: [u8; 16] = [0; 16]
     Connection {
@@ -149,7 +160,7 @@ pub fn Connection.close(mut c: Connection) needs { std.os.Libc } {
 }
 
 /// Send one intermediate frame with encrypted length prefix and payload.
-pub fn Connection.send(mut c: Connection, payload: [u8]) -> bool needs { std.os.Libc } {
+pub fn Connection.send(mut c: Connection, payload: [u8]) -> bool needs { std.os.Libc, std.sys.Net } {
     if !c.open {
         return false
     }
@@ -167,11 +178,20 @@ pub fn Connection.send(mut c: Connection, payload: [u8]) -> bool needs { std.os.
     frame.push_bytes(payload)
     let wire = if c.plain { std.bytes.Bytes.into_vec(move frame) } else { c.enc.xor(frame.view_of()) }
     let fd = std.os.from_raw(c.raw_fd)
-    let ok = try {
-        std.os.write_all(fd, wire.view_of())?
-        true
-    } catch {
-        _ => false,
+    let ok = if std.os.target() is .Windows {
+        try {
+            std.sys.Net.send(fd, wire.view_of())?
+            true
+        } catch {
+            _ => false,
+        }
+    } else {
+        try {
+            std.os.write_all(fd, wire.view_of())?
+            true
+        } catch {
+            _ => false,
+        }
     }
     let _ = std.os.into_raw(move fd)
     if !ok {
@@ -180,56 +200,45 @@ pub fn Connection.send(mut c: Connection, payload: [u8]) -> bool needs { std.os.
     ok
 }
 
-priv fn read_some(raw_fd: i32, mut buf: [u8]) -> u64 needs { std.os.Libc } fails { std.os.Errno } {
-    let fd = std.os.from_raw(raw_fd)
-    let err_code: i32 = 0
-    let n = try {
-        std.os.read(fd, mut buf)?
-    } catch {
-        std.os.Errno { code } => {
-            err_code = code
-            0u64
-        },
-    }
-    let _ = std.os.into_raw(move fd)
-    if err_code != 0 {
-        fail std.os.Errno { code: err_code }
-    }
-    n
-}
-
-priv fn Connection.recv_exact(mut c: Connection, n: u64) -> Option<Vec<u8>> needs { std.os.Libc } {
-    let out: Vec<u8> = []
-    let chunk: [u8; 4096] = [0; 4096]
+priv fn Connection.recv_exact(mut c: Connection, n: u64) -> Option<Vec<u8>> needs { std.os.Libc, std.sys.Net } {
+    let out = std.bytes.Bytes.with_capacity(n)
     while out.len() < n {
-        let want = if n - out.len() < 4096 { n - out.len() } else { 4096 }
-        let got = try {
-            read_some(c.raw_fd, mut chunk[0..want])?
-        } catch {
-            _ => 0u64,
+        let want = n - out.len()
+        let cap = if want < 4096u64 { want } else { 4096u64 }
+        let fd = std.os.from_raw(c.raw_fd)
+        let got = if std.os.target() is .Windows {
+            try {
+                std.sys.Net.recv_upto(fd, mut out, cap)?
+            } catch {
+                _ => 0u64,
+            }
+        } else {
+            let chunk: [u8; 4096] = [0; 4096]
+            let n = try {
+                std.os.read(fd, mut chunk[0..cap])?
+            } catch {
+                _ => 0u64,
+            }
+            let i: u64 = 0
+            while i < n {
+                out.push_byte(chunk[i])
+                i += 1
+            }
+            n
         }
-        if got == 0 {
+        let _ = std.os.into_raw(move fd)
+        if got == 0u64 {
             c.open = false
             return .None
         }
-        let encrypted: Vec<u8> = []
-        let i: u64 = 0
-        while i < got {
-            encrypted.push(chunk[i])
-            i += 1
-        }
-        let plain = if c.plain { encrypted } else { c.dec.xor(encrypted.view_of()) }
-        let k: u64 = 0
-        while k < plain.len() {
-            out.push(plain[k])
-            k += 1
-        }
     }
-    .Some(out)
+    let raw = std.bytes.Bytes.into_vec(move out)
+    let plain = if c.plain { raw } else { c.dec.xor(raw.view_of()) }
+    .Some(plain)
 }
 
 /// Read and decrypt one intermediate frame payload.
-pub fn Connection.recv(mut c: Connection) -> Option<Vec<u8>> needs { std.os.Libc } {
+pub fn Connection.recv(mut c: Connection) -> Option<Vec<u8>> needs { std.os.Libc, std.sys.Net } {
     if !c.open {
         return .None
     }

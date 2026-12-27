@@ -291,7 +291,7 @@ pub fn sync_live(
     drive: tdrive.core.Drive,
     now: i64,
     now_ns: u64,
-) -> SyncSummary needs { std.os.Libc } {
+) -> SyncSummary needs { std.os.Libc , std.sys.Net } {
     let summary = SyncSummary {}
     let adopt = drive.kind is .Personal
     let _ = engine.bind_scope(scope, drive.clone(), now)

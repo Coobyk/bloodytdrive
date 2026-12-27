@@ -97,7 +97,7 @@ pub fn upload_backup_file(
     master_key: Option<[u8; 32]>,
     salt: [u8; 16],
     operation_id: str,
-) -> Option<BackupReceipt> needs { std.os.Libc } {
+) -> Option<BackupReceipt> needs { std.os.Libc , std.sys.Net } {
     if !request.encrypt {
         return .None
     }
