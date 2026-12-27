@@ -714,7 +714,16 @@ pub fn run(
                         log_line(mut w, "sendCode requested")
                         log_line(mut w, "dialing 149.154.175.52:443")
                         flush_logs(events, mut w)
-                        let outcome = send_code_step(mut w, phone, now_ns(), events)
+                        let first = send_code_step(mut w, phone.clone(), now_ns(), events)
+                        let outcome = match first {
+                            .Failed(m) => if m.contains("RPC response missing") {
+                                log_line(mut w, "retrying sendCode after dropped connection")
+                                flush_logs(events, mut w)
+                                w.client = .None
+                                send_code_step(mut w, phone.clone(), now_ns(), events)
+                            } else { .Failed(m) },
+                            other => other,
+                        }
                         push_event(events, login_event(outcome))
                     }
                     .SubmitCode(code) => {
