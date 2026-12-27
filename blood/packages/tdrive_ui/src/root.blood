@@ -18,6 +18,7 @@ pub fn main() -> u8 needs { std.os.Libc } {
                     tdrive_ui.live.run(move commands.share(), move events.share(), home.clone())
                 }
                 let running = true
+                let copy_logs = false
                 while running {
                     let next = r.next(
                         mut state,
@@ -30,6 +31,9 @@ pub fn main() -> u8 needs { std.os.Libc } {
                         },
                         |mut s, move msg, mut _cmds| {
                             let fx = tdrive_ui.state.update(mut s, move msg)
+                            if fx.copy_logs {
+                                copy_logs = true
+                            }
                             if fx.save_prefs {
                                 tdrive_ui.desktop.save_theme(home, s.theme)
                             }
@@ -41,6 +45,18 @@ pub fn main() -> u8 needs { std.os.Libc } {
                             last_key = tdrive_ui.desktop.next_load_key(s, commands, last_key)
                         },
                     )
+                    if copy_logs {
+                        copy_logs = false
+                        let handle = r.window_handle(ui.app.MAIN)
+                        let text = tdrive_ui.state.logs_text(state)
+                        let ok = ui.engine.host_clipboard_write(handle, text)
+                        tdrive_ui.state.push_log(mut state, if ok { "logs copied to clipboard" } else { "could not copy logs to clipboard" })
+                        if ok {
+                            state.push_toast(.Info, "Logs copied to clipboard")
+                        } else {
+                            state.push_toast(.Warn, "Could not copy logs")
+                        }
+                    }
                     if !next {
                         running = false
                     }

@@ -342,6 +342,9 @@ fn auth_screen(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, th: ui.toke
                 auth_keypad(p, mut v)
             }
             v.label_styled("Session keys stay on this device.", muted)
+            v.row("auth-logs-row", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+                v.button_styled("auth-copy-logs", "Copy logs", tdrive_ui.theme.secondary_button_style(p, mut v), tdrive_ui.state.Msg.CopyLogs)
+            }
         }
     }
 }
@@ -819,6 +822,7 @@ fn settings_view(s: tdrive_ui.state.State, p: tdrive_ui.theme.Palette, th: ui.to
             v.label_styled("About", title)
             v.label_styled("TDrive Blood shell 0.1.0 · Tokyo Night", meta)
             v.label_styled("Standalone sample data for UI review.", meta)
+            v.button_styled("settings-copy-logs", "Copy logs", ghost, tdrive_ui.state.Msg.CopyLogs)
         }
     }
 }

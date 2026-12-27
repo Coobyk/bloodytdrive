@@ -39,6 +39,7 @@ pub enum Event {
     Gallery(tdrive.core.GalleryPage)
     SearchResults(str, Vec<tdrive.projection.SearchHit>)
     SyncFailed(str)
+    Log(str)
 }
 
 enum LoginOutcome {
@@ -111,10 +112,22 @@ struct Worker {
     drive_id: i64 = 0
     loaded_key: str = ""
     last_error: str = ""
+    pending_logs: Vec<str> = []
 }
 
 priv fn now_ns() -> u64 needs { std.sys.Clock } {
     std.time.wall_ns().to_u64()
+}
+
+priv fn log_line(mut w: Worker, line: str) {
+    w.pending_logs.push(line.clone())
+}
+
+priv fn flush_logs(events: std.sync.Shared<std.sync.Mutex<Vec<Event>>>, mut w: Worker) {
+    for line in w.pending_logs {
+        push_event(events, .Log(line.clone()))
+    }
+    w.pending_logs = []
 }
 
 priv fn session_path(files_dir: str) -> str {
@@ -262,11 +275,14 @@ priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, s
     let conn = try {
         tdrive.tg_live.connect(DC1_IP, PORT, DC_ID)?
     } catch {
-        _ => {
+        std.os.Errno { code } => {
+            let message = "connect to 149.154.175.52:443 failed (errno ${code})"
+            log_line(mut w, message.clone())
             w.last_error = "Could not connect to Telegram"
             return false
         },
     }
+    log_line(mut w, "connected to 149.154.175.52:443")
     match w.session {
         .Some(session) => {
             w.client = .Some(tdrive.tg_live.Client.new(move conn, session))
@@ -277,11 +293,23 @@ priv fn connect_and_auth(mut w: Worker, now: u64) -> bool needs { std.os.Libc, s
     let exchanged = try {
         tdrive.tg_live.exchange_auth_key_with_entropy(move conn, now, DC_ID, fill_entropy())?
     } catch {
+        tdrive.core.Error.Protocol(message) => {
+            log_line(mut w, "handshake failed: ${message}")
+            w.last_error = "Telegram handshake failed: ${message}"
+            return false
+        },
+        tdrive.core.Error.Unavailable(message) => {
+            log_line(mut w, "handshake failed: ${message}")
+            w.last_error = "Telegram handshake failed: ${message}"
+            return false
+        },
         _ => {
+            log_line(mut w, "handshake failed: unexpected error")
             w.last_error = "Telegram handshake failed"
             return false
         },
     }
+    log_line(mut w, "auth key exchanged")
     let (conn2, session2) = exchanged
     w.session = .Some(session2.clone())
     w.client = .Some(tdrive.tg_live.Client.new(move conn2, session2))
@@ -345,8 +373,15 @@ priv fn send_code_step(mut w: Worker, phone: str, started: u64) -> LoginOutcome 
         .None => return .Failed("Not connected"),
     }
     let reply = try { client.rpc(now_ns(), wrapped)? } catch {
-        std.DivByZero { .. } => return .Failed("Telegram request failed"),
-        err => return .Failed(rpc_text(err)),
+        std.DivByZero { .. } => {
+            log_line(mut w, "sendCode failed: unexpected division error")
+            return .Failed("Telegram request failed")
+        },
+        err => {
+            let message = rpc_text(err)
+            log_line(mut w, "sendCode failed: ${message}")
+            return .Failed(message)
+        },
     }
     w.client = .Some(client)
     match tdrive.tg_live.parse_sent_code(reply.view_of()) {
@@ -660,7 +695,9 @@ pub fn run(
     files_dir: str,
 ) needs { std.os.Libc, std.tasks.Tasks, std.sys.Clock, std.sys.Fs, std.sys.Random } {
     let w = Worker { files_dir: files_dir.clone() }
+    log_line(mut w, "worker started; data dir: ${files_dir}")
     restore_step(events, mut w)
+    flush_logs(events, mut w)
     let running = true
     while running {
         match take_command(commands) {
@@ -717,6 +754,7 @@ pub fn run(
                     }
                     .Stop => running = false
                 }
+                flush_logs(events, mut w)
             }
             .None => {
                 let _ = std.tasks.sleep(std.time.millis(50)) catch { std.tasks.Cancelled { .. } => () }

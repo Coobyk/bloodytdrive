@@ -130,6 +130,7 @@ pub struct Effects {
     pub preview: Option<str> = .None
     pub save_prefs: bool = false
     pub quit: bool = false
+    pub copy_logs: bool = false
 }
 
 @derive(Eq)
@@ -182,6 +183,7 @@ pub enum Msg {
     VaultDialogUnlock(str)
     DismissToast(u64)
     Key(KeyNav)
+    CopyLogs
     Tick
 }
 
@@ -235,6 +237,7 @@ pub struct State {
     pub safe_right: f32 = 0.0
     pub safe_bottom: f32 = 0.0
     pub safe_left: f32 = 0.0
+    pub logs: Vec<str> = []
 }
 
 pub fn screen(s: State) -> Screen {
@@ -248,6 +251,22 @@ pub fn screen(s: State) -> Screen {
         return .Startup
     }
     .SignIn
+}
+
+pub fn push_log(mut s: State, line: str) {
+    s.logs.push(line.clone())
+    if s.logs.len() > 200u64 {
+        let overflow = s.logs.len() - 200u64
+        s.logs = s.logs.slice(overflow, s.logs.len())
+    }
+}
+
+pub fn logs_text(s: State) -> str {
+    let out = ""
+    for line in s.logs {
+        out = "${out}${line}\n"
+    }
+    out
 }
 
 pub fn State.push_toast(mut s: State, tone: ToastTone, text: str) {
@@ -1089,6 +1108,9 @@ pub fn update(mut s: State, move msg: Msg) -> Effects {
                 s.new_folder_name = ""
             }
         },
+        Msg.CopyLogs => {
+            fx.copy_logs = true
+        },
         Msg.Tick => {
             for item in mut s.transfers {
                 if item.status is .Running && item.bytes_total > 0 {
@@ -1464,4 +1486,13 @@ test "theme toggles and requests preference save" {
     assert fx.save_prefs
     tdrive_ui.state.update(mut s, Msg.ToggleTheme)
     assert s.theme is .Dark
+}
+
+test "copy logs effect and log buffer" {
+    let s = State {}
+    push_log(mut s, "one")
+    push_log(mut s, "two")
+    assert logs_text(s) == "one\ntwo\n"
+    let fx = update(mut s, Msg.CopyLogs)
+    assert fx.copy_logs
 }

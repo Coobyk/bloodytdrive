@@ -37,6 +37,7 @@ pub fn apply_event(mut s: tdrive_ui.state.State, move ev: tdrive_ui.live.Event) 
             s.auth = .Failed
             s.auth_error = message.clone()
             s.auth_status = ""
+            tdrive_ui.state.push_log(mut s, "sign-in failed: ${message}")
             s.push_toast(.Danger, message)
         }
         .SignedOut => {
@@ -74,6 +75,9 @@ pub fn apply_event(mut s: tdrive_ui.state.State, move ev: tdrive_ui.live.Event) 
         }
         .SyncFailed(message) => {
             s.push_toast(.Warn, message)
+        }
+        .Log(line) => {
+            tdrive_ui.state.push_log(mut s, line.clone())
         }
     }
 }
