@@ -90,7 +90,11 @@ into a fresh Heaven sandbox (no toolchain installed):
   xkbcommon, xcb, wgpu-native, harfbuzz, fontconfig, freetype), which the
   README lists as prerequisites.
 
-## Remaining before release
+## Release
 
-- Tag a Blood release (`v3.1.0` or later) to publish the new artifacts.
-- Re-verify the install path from that published release.
+Published [v3.1.0](https://github.com/Coobyk/bloodytdrive/releases/tag/v3.1.0)
+with Linux CLI/UI, Windows CLI/UI, the signed Android APK and `checksums.txt`.
+
+Verified in a fresh Heaven sandbox from the published release asset: the
+downloaded `tdrive-v3.1.0-linux-amd64` matches `checksums.txt`, and
+`./tdrive version --json` returns `{"version":"0.1.0","commit":"blood","protocol":1}`.
